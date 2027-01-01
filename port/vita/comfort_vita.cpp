@@ -79,7 +79,9 @@ Setting gSettings[] = {
     {"VitaRadarOpacity", 100, 100, 10, 100, 10, false},
     {"VitaLightTraffic", 0, 0, 0, 1, 1, false},
     /* build 95: logs on by default, Debug toggle */
-    {"VitaLogs", 1, 1, 0, 1, 1, false},
+    {"VitaLogs", 1, 1, 0, 1, 1, false}, /* 0 off 1 on; valor 2 da 97 antiga cai no padrao ligado */
+    {"VitaDebugMode", 0, 0, 0, 1, 1, false}, /* 0 normal 1 longo */
+    {"VitaGroupDrawLast", 0, 0, 0, 1, 1, false}, /* build 99: agrupamento draw-last, desligado ate provar ganho */
 };
 
 int Get(int index)
@@ -252,6 +254,20 @@ extern "C" int VitaComfortLogs(void)
     VitaLogSetEnabled(value);
     return value;
 }
+extern "C" int VitaComfortDebugMode(void)
+{
+    int value = Get(VITA_COMFORT_DEBUG_MODE);
+    VitaDebugSetMode(value);
+    return value;
+}
+extern "C" int VitaComfortGroupDrawLast(void)
+{
+    /* build 99 corrigida (Victor 2027-01-01): sem item no menu Debug
+       e agrupamento desligado internamente, ignorando valor salvo
+       no sa.ini -- nao provou ganho no log da 98 */
+    VitaGroupDrawLastSet(0);
+    return 0;
+}
 
 namespace {
 void StepSetting(int index, int dir, bool clamp)
@@ -276,6 +292,10 @@ void StepSetting(int index, int dir, bool clamp)
     PortSettingsSetInt("GTA:San Andreas", s.name, s.value);
     if (index == VITA_COMFORT_LOGS)
         VitaLogSetEnabled(s.value);
+    if (index == VITA_COMFORT_DEBUG_MODE)
+        VitaDebugSetMode(s.value);
+    if (index == VITA_COMFORT_GROUP_DL)
+        VitaGroupDrawLastSet(s.value);
     VitaLog("comfort: %s=%d (menu)", s.name, s.value);
 }
 }  // namespace
@@ -698,6 +718,8 @@ extern "C" void VitaComfortMainLoopTick(unsigned int gameState)
         for (unsigned i = 0; i < sizeof(gSettings) / sizeof(gSettings[0]); i++)
             Get((int)i);
         VitaComfortLogs();  /* apply the saved logs toggle */
+        VitaComfortDebugMode();  /* apply the saved debug mode */
+        VitaComfortGroupDrawLast();  /* apply the saved draw-last grouping toggle (default off) */
     }
     SceAppMgrSystemEvent event;
     memset(&event, 0, sizeof(event));
@@ -836,6 +858,11 @@ extern "C" void VitaComfortRecoverLimboAfterLoad(void)
    loads it. All writes go to the dedicated slots only. */
 extern "C" void VitaComfortGameTick(void)
 {
+    /* build 97: posicao do CJ p/ mapeamento de cenario no log */
+    if (CPed *ped = FindPlayerPed()) {
+        const CVector &p = ped->GetPosition();
+        VitaTraceSetPlayerPos(p.x, p.y, p.z, CGame::currArea);
+    }
     if (BenchActive())
         return;
     static unsigned int lastMissionPassed = 0xffffffffu;

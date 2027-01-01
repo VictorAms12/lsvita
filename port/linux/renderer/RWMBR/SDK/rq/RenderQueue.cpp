@@ -21,6 +21,9 @@ bool commandLog;
 OSThreadHandle GraphicsThreadHandle;
 OSSemaphore GraphicsFlushSemaphore;
 OSSemaphore GraphicsFinishSemaphore;
+#if defined(PLATFORM_VITA)
+OSSemaphore GraphicsFenceSemaphore; /* build 100 pipeline fence */
+#endif
 bool KillGraphicsThread;
 RenderQueue *renderQueue;
 // PC: the backend's caps and bone count, set by its rqInit (rq/es2/RQES2Misc.cpp's or rq/vulkan/RQVKDevice.cpp's), here
@@ -121,6 +124,8 @@ RenderQueue::RenderQueue()
     vitaGuardGrows = 0;
     vitaGuardClamps = 0;
     vitaAtBoundary = true;
+    vitaFenceQueued = 0;
+    vitaFenceDone = 0;
 #endif
     RQSelectedBackend();  // PC: the first linked, if none was selected
 #define RQCOMMAND(name, size) \
@@ -144,6 +149,16 @@ char *RenderQueue::ProcessCommand(char *curPointer)
     unsigned short flags = command >> 16;
     RQCommand cmd = (RQCommand)(command & 0xffff);
     commands[cmd](curPointer);
+#if defined(PLATFORM_VITA)
+    /* build 100: rqDebugMarker is the frame fence (unused elsewhere
+       in the queue); reaching it in stream order means every draw
+       and the swap before it executed on this thread */
+    if (cmd == rqDebugMarker && multiThread)
+    {
+        __atomic_add_fetch(&vitaFenceDone, 1, __ATOMIC_RELEASE);
+        OS_SemaphorePost(GraphicsFenceSemaphore);
+    }
+#endif
     return curPointer;
 }
 
@@ -292,6 +307,33 @@ void RenderQueue::Finish()
 #endif
 }
 
+#if defined(PLATFORM_VITA)
+void RenderQueue::WaitPreviousFrame()
+{
+    if (!multiThread || vitaFenceQueued == 0)
+        return;
+    unsigned long long startUs = VitaPerfNowUs();
+    OS_SemaphoreWait(GraphicsFenceSemaphore);
+    unsigned int waitedUs = (unsigned int)(VitaPerfNowUs() - startUs);
+    VitaPerfAddUs(VP_RQFINISH_WAIT, waitedUs);
+    VitaTraceAdd(VT_RQ_FENCE_WAITS, 1);
+    VitaTraceAdd(VT_RQ_FENCE_WAIT_US, (int)waitedUs);
+    vitaFenceQueued--;
+}
+
+void RenderQueue::QueueFrameFence()
+{
+    if (!multiThread)
+        return;
+    QueueCommand(rqDebugMarker);
+    ApplyQueued();
+    PublishQueued();
+    PortRenderQueueWake();
+    vitaFenceQueued++;
+    VitaTraceAdd(VT_RQ_PIPELINED_FRAMES, 1);
+}
+#endif
+
 // PC: what wakes the queue's thread (rwmbr_os.cpp's PortRenderQueueSleep, #4654): commands, a flush, a finish or the
 // kill, each stored before the main thread's PortRenderQueueWake
 static bool GraphicsThreadHasWork()
@@ -359,6 +401,9 @@ void RenderQueue::Initialize()
         OS_ThreadUnmakeCurrent();
         GraphicsFlushSemaphore = OS_SemaphoreCreate();
         GraphicsFinishSemaphore = OS_SemaphoreCreate();
+#if defined(PLATFORM_VITA)
+        GraphicsFenceSemaphore = OS_SemaphoreCreate();
+#endif
         GraphicsThreadHandle = OS_ThreadLaunch(GraphicsThread, NULL, 2, "RenderQueue", 0, OSTP_MAX);
     }
 }

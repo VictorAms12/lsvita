@@ -1130,8 +1130,10 @@ void CompileShaderLogged(GLuint shader)
     GLint status = 0, type = 0;
     gtasa_gl.GetShaderiv(shader, GL_COMPILE_STATUS, &status);
     gtasa_gl.GetShaderiv(shader, GL_SHADER_TYPE, &type);
-    if (!status)
+    if (!status) {
         compileFailed++;
+        VitaTraceAdd(VT_RENDER_FAIL_SHADER, 1);
+    }
     compileTotal++;
     if (compileTotal > 12 && compileTotal % 25 == 0)
         VitaLog("shader: %d compiles so far (%d failed, cache %d hits / %d misses / "
@@ -1178,8 +1180,10 @@ void LinkProgramLogged(GLuint program)
     realLinkProgram(program);
     GLint status = 0;
     gtasa_gl.GetProgramiv(program, GL_LINK_STATUS, &status);
-    if (!status)
+    if (!status) {
         linkFailed++;
+        VitaTraceAdd(VT_RENDER_FAIL_LINK, 1);
+    }
     linkTotal++;
     if (linkTotal > 12 && linkTotal % 25 == 0)
         VitaLog("shader: %d links so far (%d failed)", linkTotal, linkFailed);

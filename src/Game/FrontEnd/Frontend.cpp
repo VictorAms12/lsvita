@@ -1283,6 +1283,12 @@ void CMenuManager::DrawStandardMenus(bool8 DrawingCurrentScreen)
             case MENUOPT_VITA_LOGS:
                 pExtraString = TheText.Get(VitaComfortLogs() ? "FEM_ON" : "FEM_OFF");
                 break;
+            case MENUOPT_VITA_DEBUG_MODE:
+                pExtraString = TheText.Get(VitaComfortDebugMode() ? "FEV_LG2" : "FEV_LG1");
+                break;
+            case MENUOPT_VITA_GROUP_DL:
+                pExtraString = TheText.Get(VitaComfortGroupDrawLast() ? "FEM_ON" : "FEM_OFF");
+                break;
             case MENUOPT_VITA_AIM:
             {
                 static const char *const AimKeys[4] = {"FEV_AM0", "FEV_TC1", "FEV_AM2", "FEV_AM3"};

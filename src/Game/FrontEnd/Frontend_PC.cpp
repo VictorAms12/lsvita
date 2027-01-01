@@ -1235,6 +1235,12 @@ bool8 CMenuManager::ProcessPCMenuOptions(int8 LeftRight, bool8 EnterMenuOption)
     case MENUOPT_VITA_LOGS:
         VitaComfortStep(VITA_COMFORT_LOGS, LeftRight < 0 ? -1 : 1);
         break;
+    case MENUOPT_VITA_DEBUG_MODE:
+        VitaComfortStep(VITA_COMFORT_DEBUG_MODE, LeftRight < 0 ? -1 : 1);
+        break;
+    case MENUOPT_VITA_GROUP_DL:
+        VitaComfortStep(VITA_COMFORT_GROUP_DL, LeftRight < 0 ? -1 : 1);
+        break;
     case MENUOPT_VITA_AIM:
         VitaComfortStep(VITA_COMFORT_AIM, LeftRight < 0 ? -1 : 1);
         break;

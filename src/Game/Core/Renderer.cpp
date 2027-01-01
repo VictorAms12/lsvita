@@ -566,6 +566,132 @@ static void VitaSortOpaqueRuns(CEntity **list, int32 count)
 }
 #endif
 
+#if defined(PLATFORM_VITA)
+/* build 98 medicao (amostrada 1/16, sem mudar desenho): histograma
+   de draws opacos estaticos por textura/estado/setor de 128m.
+   So entidades seguras do sorter opaco (building/object, sem fade/
+   draw-last/vidro/tag/aditivo/no-zwrite, material e prelit opacos),
+   lista visivel apenas (LOD trocavel fora). Draw = mesh do atomic.
+   Bucket = (raster da textura, cor do material, setor). Criterio
+   p/ batching entrar: collapsible>=250 em buckets<=60 (LV noite). */
+static bool VitaHistSafe(CEntity *e, RpGeometry **geomOut)
+{
+    /* build 99: a 98 reutilizava VitaOpaqueSafe, que exige
+       e->GetRwObject() == atomic do modelo -- mas a entidade usa
+       RpAtomicClone, entao era sempre falso e o histograma saiu
+       zerado (opaqueSafe=0 no log inteiro). Aqui classifica pela
+       geometria do atomic da PROPRIA entidade (clone compartilha
+       geometria/materiais), cache por modelo validado pela
+       geometria. Mesmos criterios de seguranca do sorter. */
+    *geomOut = NULL;
+    if (!e->GetIsTypeBuilding() && !e->GetIsTypeObject())
+        return false;
+    if (e->m_nFlags.bDistanceFade || e->m_nFlags.bDrawLast || e->m_nFlags.bUnderwater || e->m_nFlags.bHasRoadsignText)
+        return false;
+    int32 idx = e->GetModelIndex();
+    if (idx < 0 || idx >= 20000)
+        return false;
+    CBaseModelInfo *mi = CModelInfo::GetModelInfo(idx);
+    if (!mi || mi->GetModelType() != MI_TYPE_ATOMIC || mi->GetDontWriteZBuffer() || mi->GetDrawAdditive())
+        return false;
+    CAtomicModelInfo *ami = (CAtomicModelInfo *)mi;
+    if (ami->GetWetRoadReflection() || ami->GetIsCodeGlass() || ami->GetIsArtistGlass() || ami->GetIsTag())
+        return false;
+    RwObject *rwObj = e->GetRwObject();
+    if (!rwObj || RwObjectGetType(rwObj) != rpATOMIC)
+        return false;
+    RpGeometry *geom = RpAtomicGetGeometry((RpAtomic *)rwObj);
+    if (!geom || !geom->mesh)
+        return false;
+    struct HistCache { RpGeometry *geom; int8 safe; };
+    static HistCache cache[20000];
+    HistCache &c = cache[idx];
+    if (c.geom == geom) {
+        *geomOut = geom;
+        return c.safe != 0;
+    }
+    bool safe = true;
+    RpMesh *meshes = (RpMesh *)(geom->mesh + 1);
+    for (RwUInt32 i = 0; i < geom->mesh->numMeshes && safe; i++) {
+        RpMaterial *mat = meshes[i].material;
+        if (!mat || mat->color.alpha != 0xFF)
+            safe = false;
+        else if (mat->texture && mat->texture->raster) {
+            RwInt32 fmt = RwRasterGetFormat(mat->texture->raster) & rwRASTERFORMATPIXELFORMATMASK;
+            if (fmt == rwRASTERFORMAT1555 || fmt == rwRASTERFORMAT4444 || fmt == rwRASTERFORMAT8888)
+                safe = false;
+        }
+    }
+    if (safe && geom->preLitLum)
+        for (RwInt32 i = 0; i < geom->numVertices; i++)
+            if (geom->preLitLum[i].alpha != 0xFF) { safe = false; break; }
+    c.geom = geom;
+    c.safe = safe ? 1 : 0;
+    *geomOut = geom;
+    return safe;
+}
+static void VitaHistogramOpaque(CEntity **list, int32 count)
+{
+    /* build 100: tabela hash (o linear search por draw era o custo
+       do quadro amostrado); 8192 slots, reset so dos usados */
+    struct Bucket { uintptr_t key; int draws; };
+    static Bucket buckets[8192];
+    static int used[4096];
+    int nb = 0, entities = 0, draws = 0, scanned = 0, rejected = 0;
+    for (int32 i = 0; i < count; i++) {
+        CEntity *e = list[i];
+        scanned++;
+        RpGeometry *geom = NULL;
+        if (!VitaHistSafe(e, &geom)) {
+            rejected++;
+            continue;
+        }
+        entities++;
+        CVector pos = e->GetPosition();
+        int32 sx = (int32)(pos.x / 128.0f), sy = (int32)(pos.y / 128.0f);
+        RpMesh *meshes = (RpMesh *)(geom->mesh + 1);
+        for (RwUInt32 m = 0; m < geom->mesh->numMeshes; m++) {
+            RpMaterial *mat = meshes[m].material;
+            if (!mat)
+                continue;
+            uintptr_t tex = (mat->texture && mat->texture->raster)
+                ? (uintptr_t)mat->texture->raster : (uintptr_t)mat;
+            uintptr_t key = tex ^ ((uintptr_t)(sx + 64) * 2654435761u) ^
+                ((uintptr_t)(sy + 64) * 40503u) ^
+                ((uintptr_t)(*(RwUInt32 *)&mat->color & 0xFFFFFFu) << 8);
+            draws++;
+            unsigned int h = (unsigned int)(key * 2654435761u) & 8191u;
+            while (buckets[h].draws && buckets[h].key != key)
+                h = (h + 1) & 8191u;
+            if (!buckets[h].draws) {
+                if (nb >= 4096)
+                    continue;
+                buckets[h].key = key;
+                used[nb++] = (int)h;
+            }
+            buckets[h].draws++;
+        }
+    }
+    int collapsible = 0, saved = 0;
+    for (int b = 0; b < nb; b++) {
+        int d = buckets[used[b]].draws;
+        if (d >= 2) {
+            collapsible += d;
+            saved += d - 1;
+        }
+        buckets[used[b]].draws = 0;
+    }
+    VitaTraceAdd(VT_HIST_SAMPLED_FRAMES, 1);
+    VitaTraceAdd(VT_HIST_SCANNED, scanned);
+    VitaTraceAdd(VT_HIST_REJECTED, rejected);
+    VitaTraceAdd(VT_HIST_ENTITIES, entities);
+    VitaTraceAdd(VT_HIST_DRAWS, draws);
+    VitaTraceAdd(VT_HIST_BUCKETS, nb);
+    VitaTraceAdd(VT_HIST_COLLAPSIBLE, collapsible);
+    VitaTraceAdd(VT_HIST_SAVED, saved);
+}
+#endif
+
 void CRenderer::RenderEverythingBarRoads()
 {
     RwRenderStateSet(rwRENDERSTATEFOGENABLE, (void *)TRUE);
@@ -577,6 +703,8 @@ void CRenderer::RenderEverythingBarRoads()
         RwRenderStateSet(rwRENDERSTATEALPHATESTFUNCTIONREF, (void *)140);
 
 #if defined(PLATFORM_VITA)
+    if (VitaHistSampled())
+        VitaHistogramOpaque(ms_aVisibleEntityPtrs, ms_nNoOfVisibleEntities);
     VitaSortOpaqueRuns(ms_aVisibleEntityPtrs, ms_nNoOfVisibleEntities);
 #endif
 

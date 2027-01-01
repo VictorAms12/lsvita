@@ -180,6 +180,22 @@ struct RenderQueue
                     "a command did not PrepareFor its payload", bytes, room, vitaGuardClamps);
         return room;
     }
+    /* build 100 render-thread pipeline: 1 frame in flight. The
+       swap used to Finish() (drain the whole frame on the graphics
+       thread) before queueing the present, so main-thread logic +
+       submission of frame N+1 never overlapped graphics execution
+       of frame N. Now the swap waits only the PREVIOUS frame's
+       fence (an rqDebugMarker in stream order, posted by the
+       graphics thread when reached), queues swap+fence and returns;
+       main proceeds while graphics executes the current frame.
+       Bounded: at most one frame behind, +1 frame input latency.
+       Flush() still drains everything (queue full, readback,
+       shutdown) and its fence post is consumed by the next wait,
+       so counts stay exact. */
+    unsigned int vitaFenceQueued;
+    unsigned int vitaFenceDone;
+    void WaitPreviousFrame();
+    void QueueFrameFence();
     void PublishQueued()
     {
         if (mainWorkPointer > vitaLastPublished)

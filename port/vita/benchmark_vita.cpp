@@ -153,6 +153,7 @@ int32 GetFrameLimit();
    TU and would rebuild the whole variant for two declarations) */
 extern "C" void VitaBenchSetLimiterUncapped(int uncapped);
 extern "C" int VitaBenchLimiterUncapped(void);
+extern "C" int VitaDebugMode(void); /* 0 normal, 1 longo (comfort_vita) */
 
 namespace {
 
@@ -194,6 +195,7 @@ struct BenchScene {
     float destX, destY, destZ;    /* native-AI destination (far: the
                                      window, not the route, ends it) */
     float extendX, extendY;       /* second leg if dest is reached */
+    int wantedLevel;              /* 0 except the long pursuit scene */
 };
 
 /* Route destinations for the native AI (trajetos-ia): one far
@@ -274,7 +276,54 @@ const BenchScene kScenes[] = {
      0.0f, 0.0f, 0.0f, 0.0f, 1313, 8, 75, MODEL_SHAMAL, 55.0f, 200.0f, 50.0f, 2200.0f,
      -10.0f, 60.0f, -1950.0f, 350.0f, 230.0f, -2600.0f, 1400.0f},
 };
-const int kSceneCount = (int)(sizeof(kScenes) / sizeof(kScenes[0]));
+const int kNormalSceneCount = (int)(sizeof(kScenes) / sizeof(kScenes[0]));
+
+/* Build 97 corrected again (Victor, 2027-01-01): DEBUG LONGO is a
+   LONGER BENCHMARK, not more frequent log windows. Normal mode runs
+   the 15 standard scenes above, unchanged. Long mode appends these
+   8 longer scenes (60-90 s measured) covering places/situations the
+   standard route does not: a hangar interior, LS airport, LS port,
+   desert by day, heavy rain, a police pursuit (wanted 3, the only
+   scene that raises wanted, inside the disposable bench game),
+   LV at night in rain and a long SF walk. Same native-AI route
+   control, same disposable save protection, same log rhythm. */
+const BenchScene kLongScenes[] = {
+    {"long-interior-hangar", KIND_STATIC, 412.0f, 2530.0f, 0.0f, 18, "SUNNY_DESERT", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2101, 10, 60, 0, 0.0f, 0.0f, 0.0f, 0.0f,
+     -10.0f, 90.0f, 350.0f, 2400.0f, 17.0f, 412.0f, 2530.0f, 0},
+    {"long-airport-ls-drive", KIND_DRIVE, 1800.0f, -2400.0f, 0.0f, 1, "SUNNY_LA", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2102, 8, 90, MODEL_SULTAN, 14.0f, 0.0f, 0.0f, 450.0f,
+     -10.0f, 90.0f, 1200.0f, -2600.0f, 15.0f, 600.0f, -2200.0f, 0},
+    {"long-port-ls-drive", KIND_DRIVE, 2700.0f, -2450.0f, 0.0f, 1, "SUNNY_LA", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2103, 8, 90, MODEL_SULTAN, 16.0f, 0.0f, 0.0f, 450.0f,
+     -10.0f, 90.0f, 2300.0f, -2750.0f, 10.0f, 1800.0f, -2600.0f, 0},
+    {"long-desert-day-drive", KIND_DRIVE, 300.0f, 1700.0f, 0.0f, 18, "SUNNY_DESERT", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2104, 8, 90, MODEL_SULTAN, 22.0f, 0.0f, 0.0f, 700.0f,
+     -10.0f, 90.0f, 350.0f, 2400.0f, 17.0f, 200.0f, 2900.0f, 0},
+    {"long-heavy-rain-ls-drive", KIND_DRIVE, 1500.0f, -1400.0f, 0.0f, 8, "RAINY_SF", 18,
+     1.0f, 1.0f, 1.0f, 0.0f, 2105, 8, 90, MODEL_SULTAN, 13.0f, 0.0f, 0.0f, 350.0f,
+     -10.0f, 90.0f, 600.0f, -1000.0f, 30.0f, 200.0f, -700.0f, 0},
+    {"long-pursuit-ls-drive", KIND_DRIVE, 1500.0f, -1400.0f, 0.0f, 1, "SUNNY_LA", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2106, 8, 90, MODEL_SULTAN, 16.0f, 0.0f, 0.0f, 400.0f,
+     -10.0f, 90.0f, 600.0f, -1000.0f, 30.0f, 200.0f, -700.0f, 3},
+    {"long-lv-rain-night-drive", KIND_DRIVE, 2100.0f, 1000.0f, 0.0f, 10, "SUNNY_VEGAS", 22,
+     1.0f, 1.0f, 1.0f, 0.0f, 2107, 8, 90, MODEL_SULTAN, 15.0f, 0.0f, 0.0f, 450.0f,
+     -10.0f, 90.0f, 2050.0f, 2600.0f, 15.0f, 1900.0f, 1400.0f, 0},
+    {"long-sf-walk", KIND_WALK, -1900.0f, 250.0f, 0.0f, 5, "SUNNY_SF", 12,
+     0.0f, 0.0f, 0.0f, 0.0f, 2108, 8, 90, 0, 0.0f, 0.0f, 0.0f, 200.0f,
+     -10.0f, 90.0f, -1750.0f, 1350.0f, 30.0f, -1500.0f, 700.0f, 0},
+};
+const int kLongSceneCount = (int)(sizeof(kLongScenes) / sizeof(kLongScenes[0]));
+bool benchLongMode; /* captured when the bench starts */
+int SceneCount()
+{
+    return kNormalSceneCount + (benchLongMode ? kLongSceneCount : 0);
+}
+const BenchScene &SceneAt(int index)
+{
+    return index < kNormalSceneCount ? kScenes[index]
+                                     : kLongScenes[index - kNormalSceneCount];
+}
 
 bool IsStaticWalkScene(const BenchScene &scene)
 {
@@ -359,7 +408,7 @@ struct BenchSummaryEntry {
     int recoveries;
     int valid;   /* 1 valid, 0 invalid result, -1 failed/no result */
 };
-BenchSummaryEntry summaryEntries[24];
+BenchSummaryEntry summaryEntries[32];
 int summaryCount;
 
 unsigned long long NowUs()
@@ -369,7 +418,7 @@ unsigned long long NowUs()
 
 const BenchScene &Scene()
 {
-    return kScenes[sceneIndex];
+    return SceneAt(sceneIndex);
 }
 
 float ClampF(float value, float lo, float hi)
@@ -398,7 +447,7 @@ void PrintSummary(const char *why)
         return;
     summaryPrinted = true;
     VitaLogCritical("bench:summary inicio bench-walk (%s) validas=%d invalidas=%d falharam=%d de %d",
-                    why, scenesValid, scenesInvalid, scenesFailed, kSceneCount);
+                    why, scenesValid, scenesInvalid, scenesFailed, SceneCount());
     for (int i = 0; i < summaryCount; i++) {
         const BenchSummaryEntry &e = summaryEntries[i];
         VitaLogCritical("bench:summary %d %s tipo=%s clima=%s hora=%02d:00 fps=%.1f "
@@ -451,7 +500,14 @@ void ApplySceneConditions()
         CCarCtrl::CarDensityMultiplier = 1.0f;
         CClock::ms_nMillisecondsPerGameMinute = kFrozenMsPerGameMinute;
     }
-    CWanted::SetMaximumWantedLevel(0);
+    {
+        int wanted = (benchState == BENCH_SCENE_SETUP ||
+                      benchState == BENCH_VEHICLE_ENTER ||
+                      benchState == BENCH_WARMUP ||
+                      benchState == BENCH_MEASURE)
+                         ? Scene().wantedLevel : 0;
+        CWanted::SetMaximumWantedLevel(wanted);
+    }
     /* city barriers (Victor watching the bench, 2026-12-26): the
        disposable new game still has the early-story bridge barriers,
        and routes crossing into SF/LV/countryside wedged on them.
@@ -480,8 +536,15 @@ void ApplySceneConditions()
     if (player) {
         if (player->m_nHealth < 100.0f)
             player->m_nHealth = 100.0f;
-        if (player->GetWantedLevel() > 0)
-            player->SetWantedLevel(0);
+        {
+            int wanted = (benchState == BENCH_SCENE_SETUP ||
+                          benchState == BENCH_VEHICLE_ENTER ||
+                          benchState == BENCH_WARMUP ||
+                          benchState == BENCH_MEASURE)
+                             ? Scene().wantedLevel : 0;
+            if (player->GetWantedLevel() != wanted)
+                player->SetWantedLevel(wanted);
+        }
     }
     if (routeVehicle && routeVehicle->m_nHealth < 1000.0f)
         routeVehicle->m_nHealth = 1000.0f;
@@ -524,10 +587,10 @@ void ApplyWeatherHourSeed(const BenchScene &scene)
     CGeneral::SetRandomSeed(scene.seed);
     CPopulation::PedDensityMultiplier = 1.0f;
     CCarCtrl::CarDensityMultiplier = 1.0f;
-    CWanted::SetMaximumWantedLevel(0);
+    CWanted::SetMaximumWantedLevel(scene.wantedLevel);
     CPlayerPed *player = FindPlayerPed();
     if (player)
-        player->SetWantedLevel(0);
+        player->SetWantedLevel(scene.wantedLevel);
 }
 
 void StartWarmup()
@@ -546,7 +609,7 @@ void NextSceneOrDone()
 {
     routeVehicle = NULL;
     sceneIndex++;
-    if (sceneIndex >= kSceneCount) {
+    if (sceneIndex >= SceneCount()) {
         VitaLogCritical("bench:done validas=%d invalidas=%d falharam=%d cutsceneSkips=%d "
                         "(fecha sozinho, sem voltar ao menu)",
                         scenesValid, scenesInvalid, scenesFailed, cutsceneSkips);
@@ -563,7 +626,7 @@ void SceneFailed(const char *reason)
         SetLimiterUncapped(false, Scene().name);
     VitaLogCritical("bench:scene-failed %d/%d %s tipo=%s reason=%s pos=%.0f,%.0f,%.0f "
                     "dist=%.0fm recoveries=%d (segue p/ proxima cena)",
-                    sceneIndex + 1, kSceneCount, Scene().name, KindName(Scene()),
+                    sceneIndex + 1, SceneCount(), Scene().name, KindName(Scene()),
                     reason, FindPlayerCoors().x, FindPlayerCoors().y, FindPlayerCoors().z,
                     routeDistanceMeasure, routeRecoveries);
     RecordSummary(0.0f, 0.0f, 0.0f, routeDistanceMeasure, -1);
@@ -677,7 +740,7 @@ void FinishMeasure(bool forceInvalid, const char *invalidReason)
         "secs=%.1f res=%dx%d clock arm=%d bus=%d gpu=%d xbar=%dMHz weather=%s rain=%.2f wet=%.2f "
         "wtype=%d hour=%02d:%02d pos=%.0f,%.0f,%.0f groundZ=%.0f disp=%.0fm dist=%.0fm "
         "distTotal=%.0fm trecho=%d recoveries=%d limiter=destravado-na-medicao",
-        sceneIndex + 1, kSceneCount, scene.name, KindName(scene), valid ? 1 : 0,
+        sceneIndex + 1, SceneCount(), scene.name, KindName(scene), valid ? 1 : 0,
         forceInvalid ? invalidReason : "", fps, meanMs, medianMs, p25Ms,
         p95Ms, p99Ms, maxMs, worst30Ms, stalls33, stalls50, stalls100, frameCount, seconds,
         (int)RsGlobal.screenWidth, (int)RsGlobal.screenHeight,
@@ -817,7 +880,7 @@ void BeginMeasure()
     VitaLogCritical("bench:measure-start %d/%d %s tipo=%s pos=%.0f,%.0f,%.0f rain=%.2f wet=%.2f "
                     "wtype=%d hour=%02d:%02d distWarmup=%.0fm trecho=%d destino=%.0f,%.0f recoveries=%d "
                     "streamReq=%d streamMem=%dMB clock arm=%d gpu=%dMHz",
-                    sceneIndex + 1, kSceneCount, Scene().name, KindName(Scene()),
+                    sceneIndex + 1, SceneCount(), Scene().name, KindName(Scene()),
                     pos.x, pos.y, pos.z,
                     CWeather::Rain, CWeather::WetRoads, (int)CWeather::NewWeatherType,
                     (int)CClock::GetGameClockHours(), (int)CClock::GetGameClockMinutes(),
@@ -847,7 +910,7 @@ void SetupScene()
         SetLimiterUncapped(false, scene.name);
     VitaLogCritical("bench:scene-start %d/%d %s tipo=%s alvo=%.0f,%.0f heading=%.0f weather=%s(%d) "
                     "hour=%02d:00 seed=%u warmup=%ds measure=%ds destino=%.0f,%.0f cruise=%.0f",
-                    sceneIndex + 1, kSceneCount, scene.name, KindName(scene),
+                    sceneIndex + 1, SceneCount(), scene.name, KindName(scene),
                     scene.x, scene.y, scene.headingDeg, scene.weatherName, scene.weather,
                     scene.hour, scene.seed, scene.warmupSec, scene.measureSec,
                     scene.destX, scene.destY, scene.targetSpeed);
@@ -1507,6 +1570,7 @@ void ResetControllerState()
     lastSkipUs = 0;
     cutsceneSkips = 0;
     sceneIndex = 0;
+    benchLongMode = VitaDebugMode() == 1;
     scenesValid = 0;
     scenesInvalid = 0;
     scenesFailed = 0;
@@ -1529,15 +1593,20 @@ extern "C" int VitaBenchMainLoopTick(unsigned int gameState)
     unsigned long long now = NowUs();
     if (!benchStartUs) {
         benchStartUs = now;
+        benchLongMode = VitaDebugMode() == 1;
         int totalSec = 0;
-        for (int i = 0; i < kSceneCount; i++)
-            totalSec += kScenes[i].warmupSec + kScenes[i].measureSec;
+        for (int i = 0; i < SceneCount(); i++)
+            totalSec += SceneAt(i).warmupSec + SceneAt(i).measureSec;
         VitaLogCritical("bench:start variante 81 benchmark forte trajetos-ia bench-walk cenas-v2 (ls-downtown destino-longo 1400,-1434, a-pe-parado 3s, freeway destino elevado 2650,-400,30; reguas de validade inalteradas, grao de chuva do carro-grain mantido), %d cenas "
                         "(7 andar-curto + 1 parada Chiliad 10s warmup + 30s medida, andar/dirigir 8s + 55s, "
                         "voo 8s + 75s; cenas somam %ds), limitador destravado so nas "
                         "janelas medidas (limitadorDoJogador=%d), abort Select+Start "
                         "segurado, watchdog 20min",
-                        kSceneCount, totalSec, (int)GetFrameLimit());
+                        SceneCount(), totalSec, (int)GetFrameLimit());
+        VitaLogCritical("bench:modo debug=%s cenas=%d (normal=15 padrao; longo=15+8 estendidas "
+                        "interior/aeroporto/porto/deserto-dia/chuva-forte/perseguicao/LV-chuva-noite/SF-a-pe, "
+                        "log no ritmo normal nos dois modos)",
+                        benchLongMode ? "longo" : "normal", SceneCount());
     }
     if (benchQuitRequested)
         return 1;
@@ -1546,17 +1615,17 @@ extern "C" int VitaBenchMainLoopTick(unsigned int gameState)
             abortHeldSinceUs = now;
         else if (now - abortHeldSinceUs >= kAbortHoldUs) {
             VitaLogCritical("bench:abort Select+Start segurado na cena %d/%d (%s); fecha limpo",
-                            sceneIndex + 1, kSceneCount,
-                            sceneIndex < kSceneCount ? Scene().name : "-");
+                            sceneIndex + 1, SceneCount(),
+                            sceneIndex < SceneCount() ? Scene().name : "-");
             RequestQuit(BENCH_FAILED, "abort");
             return 1;
         }
     } else {
         abortHeldSinceUs = 0;
     }
-    if (now - benchStartUs > kWatchdogUs) {
-        VitaLogCritical("bench:failed watchdog 20min na cena %d/%d; fecha limpo",
-                        sceneIndex + 1, kSceneCount);
+    if (now - benchStartUs > (benchLongMode ? 45 * 60 * kSecondUs : kWatchdogUs)) {
+        VitaLogCritical("bench:failed watchdog na cena %d/%d; fecha limpo",
+                        sceneIndex + 1, SceneCount());
         RequestQuit(BENCH_FAILED, "watchdog");
         return 1;
     }

@@ -546,7 +546,7 @@ extern "C" void VitaLogInit()
             scePowerGetArmClockFrequency(), scePowerGetBusClockFrequency(),
             scePowerGetGpuClockFrequency(), scePowerGetGpuXbarClockFrequency());
 #elif defined(GTASA_VITA_BENCHMARK)
-    VitaLog("summary: build 96 benchmark-restaurado sem intro (item Benchmark de volta em Opcoes > Debug: a 95 saiu da pasta build/vita com GTASA_VITA_BENCHMARK=OFF e o item sumiu do menu, foto do Victor 2027-01-01; a 96 compila em build/vita-bench com benchmark ligado, 15 cenas mesma rota, mantendo medidor/logs/reset/marcador da 95 e a otimizacao da carroceria, sem mudar gameplay nem visual fora disso; rollback 95 stats-vehsplit guardada e 88 rqdirectarena ultima com ganho provado; sobre a build 95 stats-overlay+vehsplit sem intro (otimizacao: carroceria opaca de veiculo alpha 255 sem fade fora do passe transparente -- meshes opacos do atomic alpha desenham na fase opaca, so vidro/meshes com alfa ficam na lista ordenada na ordem atual, contadores vehSplitAtomic/vehSplitOpaqueMesh/vehSplitAlphaMesh no bench:perf e perf4, bucket veiculo/vidro e transp total para provar; fusao de paineis da 94 DESLIGADA, economizou so 8,7 desenhos/quadro e custou 5,2ms/quadro em Las Venturas, base volta a 88 ultima com ganho provado; estimativa Las Venturas +0,3 a +0,9 FPS sobre 18,2 da 88 e cidade +0,3 a +0,8 sobre 24,5, sem promessa; medidor de estatisticas ligavel em Opcoes > Debug, desligado por padrao, sem mudar gameplay/menu fora do Debug/benchmark: FPS, frametime atual/medio/pior recente, desenho total/transparente, logica, streaming, espera, draws/quadro, heap usado/livre, CDRAM/user livres, CPU da thread principal real via runClocks, thread grafica estimada pelo sono da fila, GPU sem API publica de percentual (rotulado indisponivel, espera da fila como proxy), clocks e bateria reais; texto em cache atualizado 2x/s, sem alocacao por quadro; rollback 94 paneltristrip guardada e 88 rqdirectarena ultima com ganho provado; sobre a 94 paneltristrip sem intro (log da 93 provou onde o chassis cai: geometria triangle strip meshFlags 0x1, 87,2 meshes/quadro rejeitados so por formato em Las Venturas noite e 57,1 no centro de LS, frame 151,3/85,5 todo por ancestral movel que e exclusao correta de porta/roda/capo, fusao zerada como esperado na medicao; mudanca unica sobre a 93: fusao aceita tristrip indexado e expande a tira para lista de triangulos ao montar o grupo fundido, alternando orientacao e descartando triangulos degenerados e restarts, sem relaxar nenhum criterio de peca -- frame movel, bits laterais, callback, envmap2, alpha e transparente seguem como estao, menu e benchmark intocados; contadores panel* mantidos para provar se panelSaved sai do zero, teto de 87 meshes/quadro em LV antes dos cortes de alpha/envmap2 por mesh, ganho nao prometido antes do log; rollback 93 panelreasons guardada e 88 rqdirectarena ultima com ganho provado; sobre a 93 panelreasons sem intro (MEDICAO apenas, sem mudar desenho, ordem, visual, menu nem benchmark: log da 92 fechou benchmark 15/15 mas a fusao nao ativou pela terceira vez, panelSaved e panelRefs zerados, Las Venturas noite 17,8 FPS contra 18,2 da 88 e 17,6 da 91 com 1447 draws contra 1391 da 88, ou seja ruido de rota/trafego e nenhum ganho da fusao; o aceite do callback alpha da 92 derrubou panelRejCb de 286,2 para 83,4 meshes/quadro em LV noite, mas quem barra agora e panelRejFrame 155,6 e panelRejGeom 90,2, seguidos de bits laterais 39,7; mudanca unica sobre a 92: dividir esses dois bloqueios em submotivos com a mesma elegibilidade e ordem de atribuicao -- frame em ancestral movel, _vlo/_dam, hierarchyId fora da whitelist e sem nome chassis; geometria em flag nativa, morph targets, mesh sem indice/triangulo, limites de tamanho e outros arrays faltando -- com contadores panelRejFrameMovable/VloDam/IdOut/NoChassis e panelRejGeomNative/Morph/MeshIdx/Size/Other no bench:perf e perf4 somando nos pais panelRejFrame/panelRejGeom, mais linhas panel-sample dos primeiros 8 veiculos com rejeicao de frame/geometria trazendo nome e id do frame, nearestId, flags da geometria/mesh, meshes, vertices e morph targets; ganho esperado nenhum em FPS, e so medicao para provar onde o chassis cai antes de relaxar qualquer criterio, porque relaxar frame sem prova pode fundir porta, roda ou capo junto; rollback 92 panelalpha guardada e 88 rqdirectarena ultima com ganho provado; sobre a 92 panelalpha sem intro (fusao de paineis opacos aceita atomic com callback alpha: log da 91 fechou benchmark 15/15 mas panelVeh/panelMesh/panelElig/panelGroups/panelSaved zerados de novo e panelRefs=0, bloqueio dominante panelRejCb 286,2 meshes/quadro em Las Venturas noite contra 35,8 bits-laterais e 15,3 frame, ou seja o chassis cai no RenderVehicleHiDetailAlphaCB porque tem vidro/alpha no mesmo atomic e o criterio so aceitava o callback comum, rejeitando o corpo inteiro antes de envmap2; mudanca unica sobre a 91: varredura aceita tambem o callback alpha, funde so os meshes opacos dele com os mesmos criterios restantes, grupos desenhados na fase opaca a partir desse callback depois do culling e antes de entrar na lista alpha ordenada, vidro/transparente segue na lista ordenada na ordem atual e os meshes opacos fundidos sao pulados no desenho do atomic; atomic elegivel culled pelo callback mantem os paineis culled sem fallback ressuscitar; contadores panel* e panelRej* mantidos para provar se panelSaved sai do zero e nomear o proximo bloqueio, em especial envmap2 que segue excluido; ganho esperado honesto pela simulacao da 89: Las Venturas +0,3 a +1,0 FPS sobre 18,2 da 88 e cidade +0,2 a +0,7, sem promessa antes do log; rollback 91 panelchassis guardada e 88 rqdirectarena ultima com ganho provado; sobre a 91 panelchassis sem intro (correcao da fusao que nunca ativou na 90: log da 90 fechou benchmark 15/15 mas panelVeh/panelMesh/panelElig/panelGroups/panelSaved zerados em todas as cenas e perf4 panel zerado, ou seja diferencas de FPS 90 vs 88/89 foram ruido de rota/trafego e nenhum ganho veio da fusao; causa provada no codigo: o atomic do chassis fica num frame filho sem hierarchyId proprio, so componentes danificaveis sao colapsados no frame dummy no PreprocessHierarchy, entao a whitelist de frameId da 90 rejeitava o corpo inteiro do carro, e para-choques/escape que ela admitia carregam bits FRONT/REAR que o criterio de bits rejeitava em seguida, restando no maximo as asas; mudanca unica: elegibilidade de frame passa a olhar o frame ancestral mais proximo com hierarchyId (chassis/para-choque/asa/escape, sem ancestral movel roda/porta/capo/porta-malas/vidro, sem _vlo/_dam), resto dos criterios da 90 intacto, transparente na ordem atual, sem pop-in nem corte visual; contadores novos de motivo de rejeicao no bench:perf e perf4: panelScan/panelRefs e panelRejType/Alpha/Dist/Refs/Invalid/Saving/Build por veiculo e panelRejCb/Damaged/Frame/BitsSide/BitsOther/Geom/Envmap2/Prelit/MeshAlpha/MeshBad em meshes, para o proximo log nomear o que ainda bloquear, em especial envmap2 da pintura que segue excluido nesta build; ganho esperado honesto: fusao deve ativar pela primeira vez nos meshes nao-envmap2 do chassis, economia real e panelSaved medido, sem promessa de FPS antes do log; rollback 90 panelfusion guardada e 88 rqdirectarena ultima com ganho provado; sobre a 90 panelfusion sem intro (fusao real dos paineis opacos de veiculo intacto aprovada apos a medicao da 89: meshes opacos estaticos fundidos uma vez por clump em array GPU por grupo material+formato, vertices no espaco da raiz do clump, desenhados no primeiro atomic elegivel do CustomPipeRenderCB e os meshes elegiveis pulados; transparente/vidro na ordem atual, sem pop-in; elegivel mais conservador que a simulacao: so carro, alpha do clump 255, distancia hi-detail, callback hi-detail nunca lista alpha, sem alpha/upgrade/porta/topo/flat/lado/danificado, frame chassis/para-choque/asa/escape sem ancestral movel, sem _vlo/_dam, trilist indexado, material opaco, sem envmap2, prelit opaco; chave do grupo e o estado inteiro do desenho, cache validado por assinatura a cada SetupRender e reconstruido se divergir; se nenhum atomic elegivel chegar ao callback, desenha no ResetAfterRender e conta panelFallback, painel nao some; contadores panelVeh/panelMesh/panelElig/panelGroups/panelSaved agora reais no bench:perf, panelFallback/panelCacheBuild no perf4; ganho nao prometido antes do log, rollback 89; sobre a 89 panelgroupsim sem intro (MEDICAO apenas: simulava a fusao, panelSaved LV noite 80,6 desenhos/quadro, cidade 33-47, Grove 20,1; sobre a 88 rqdirectarena sem intro (payload de vertice de CPU copiado uma vez so: antes a thread principal copiava para a fila de renderizacao e a thread grafica copiava de novo da fila para a arena dela (~350KB/quadro em media no log da 87, mais nas cenas densas); agora a principal copia direto numa arena dela de 4 slots que so reusa depois de 4 fins de quadro sincronizados pelo Finish do swap, a fila carrega so o ponteiro num comando modo 6 na mesma posicao e a thread grafica liga o ponteiro sem recopiar; indice de CPU segue na fila como antes (o vitaGL ja copia indice no draw, nunca houve copia dupla dele); contador rqdirectarena direct/fallbacks/bytesKB no log, queueKB do bench:perf deve cair pelo payload de vertice e o cpuvertex setsLastFrame deve despencar (so o modo imediato fica na arena grafica); ordem de desenho, gama da 85, vehmatcache da 86 e rqcpumerge da 87 intactos, sem corte visual nem pop-in; sobre a 87 rqcpumerge sem intro (submissao por mesh: o caminho de array de CPU enfileirava ate 5 comandos por mesh -- select-NULL de vertice, payload de vertice, select-NULL de indice, payload de indice, descricao -- para os ~100 desenhos de CPU/quadro dentro dos ~4,4 comandos de fila por desenho de LV noite no log da 86; agora vai num comando so modo 5 na mesma posicao da fila, payloads byte a byte, thread grafica executando os mesmos unbinds, copia arena e ponteiros de atributo na mesma ordem, contador rqcpumerge cmdsSaved no log e queueCmds do bench:perf deve cair com queueKB igual; gama da 85 e vehmatcache da 86 intactos, sem corte visual nem pop-in; sobre a 86 vehmatcache: F3 passe transparente:  cache de classificacao dos materiais de veiculo -- placa e editaveis (cor/luzes/remap/janela) classificados uma vez por clump validado por checksum de atomos/geometrias/materiais, depois so aplica as mutacoes na mesma ordem com as mesmas guardas, sem varrer todos os materiais nem strcasecmp carplate/carpback por veiculo/quadro; contador vehmatcache no log e vehMatHit/vehMatSkipped no perf4; ordem de transparencia e desenho intactos, sem corte visual nem pop-in; preparo fora da thread principal auditado e nao feito nesta build: a fila de render e single-producer da principal e o passe muta estado global/material/iluminacao; inclui a 85 gamma-ramp ainda nao medida, teste separa foto/slider do gama e benchmark; sobre a 85 gamma-ramp: brilho/cor dos carros: a rampa de gama do PC nunca chegava a tela no Vita -- o swap desktop aplica via blit e vitaGL/ES2 nao tem glBlitFramebuffer, jogo desenha direto no display; tons medios e reflexo envmap ficavam escuros e o slider de brilho so mexia no ambiente do timecycle. Agora o shader de cena aproxima a rampa com mix para sqrt(c), fator derivado da tabela da rampa seguindo o slider, ~0,26 no brilho padrao, 0 se identidade, sem passe extra nem readback; ColourFilter segue desligado sem cache/postfx.on e filtro PS2 segue removido; sobre a 84 hydra-touch bench-exit: Hydra: toque inferior direito alterna turbina hover/voo, L3 recolhe/baixa trem de pouso, log pads: hydra nozzle; benchmark fecha direto pelo processo apos o summary, sem teardown; sobre a 83 autosave-limbo-fix: limbo ao continuar autosave 2026-12-28: PlayerSafeToSave recusa transicao de interior/cutscene/fade/no ar/area divergente/coordenada de interior no mapa principal; recuperacao save-recovery no load alinha area do ped ou devolve o player a Grove Street se a posicao e o vazio, linha save-load com pos/pedArea/currArea em todo load, candidato pre-missao espera 15s apos load; sobre a 82 sem-filtro-ps2: filtro PS2 removido a pedido do Victor 2026-12-28, ele testou e achou ruim: opcao FILTRO PS2 fora de Display Graficos nos menus PC e PS2, quads baratos fora do PostEffects, VitaPs2Filter salvo no sa.ini ignorado, ColourFilter so no caminho original com cache/postfx.on; pasta mods e toque no menu mantidos; icones de botoes GInput confirmados por ele aparecendo nos controles; sobre autosave-veiculo-fix: autosave/candidato so a pe, recuperacao save-recovery recria player ped se save sem ped; sobre crash-area-guard: guarda GET_CHAR_AREA_VISIBLE handle invalido area=0 contador script-guard; sobre icones-botoes e pack mods/touch da 81: pasta mods overlay so leitura data/text com log mods:; toque no menu selecionar-depois-confirmar e arrastar rola listas PC e PS2; submissao: vertex+index+descricao num comando so no caminho GPU, contador rqmerge, mesma ordem/estado; benchmark cenas-v2: ls-downtown destino-longo 1400,-1434, a-pe-parado 3s, freeway destino elevado 2650,-400,30, reguas inalteradas; sobre pack-conforto2: contador FPS em Opcoes Debug desligado por padrao, MP3 na radio personalizada via libmpg123, screenshot pelo pause em screenshots/, mira assistida Padrao/Desligado/Suave/Forte, opacidade HUD/radar, pagina Desempenho com trafego leve 0,6 ligavel, reiniciar missao candidato v2 pre-missao com refresh frequente perto de marcador, pre-missao fora da lista de Load so [AUTOSAVE] amarelo, barreiras de cidade liberadas so no benchmark descartavel via ClearScriptRoadBlocks, bench-walk ls-downtown destino no nivel provado 1470,-1434,14 e sem reemissao tripla no inicio; sobre autosave-destaque-fix: autosave/snapshot separados no fim da lista com rotulo e cor e protegidos de sobrescrever/apagar, CONTINUAR no save valido mais novo sem snapshot, reiniciar missao usa candidato pre-missao fora de script/interior em vez de snapshot mid-missao que caia em limbo, pausa ao suspender arma m_field33 igual perda de foco, alpha opaco nao entra no caminho de materiais transparentes com contador alphaOpaqueBypass; sobre menu-debug/radio-fix2/conforto-fix-radio-mapa: benchmark em Opcoes Debug, triangulo volta, radio OGG/WAV loop e troca livre, mapa touch arrastar/pinca/waypoint, icone de bateria ao lado da porcentagem; sobre conforto-desempenho, leva de conforto: touch L2/R2 configuravel incl frontal superior, sensibilidade/deadzone, bateria/relogio no pause, CONTINUAR, tremida/motion blur, backup de save, pausa ao suspender na volta, autosave slot 100, REINICIAR MISSAO snapshot slot 101, tocar no mapa, radio personalizada OGG/WAV na pasta User Tracks, MP3 nao entra; desempenho: cache do comando de alpha test por desenho, alphatestcache no log, sem mudanca visual; sobre a trajetos-ia aprovada 15/15 no log_5_o8me; benchmark forte trajetos-ia (sobre a 81 LSVita audio-service-thread, benchmark menu-fix, benchmark forte e carro-grain; trajetos pela IA nativa do jogo: a pe FollowNodeRoute pelos nos de pedestre, dirigindo DriveToPoint/AutoPilot pelos nos de veiculo com cruise por cena, voo MISSION_PLANE_FLYTOCOORS; carro nasce parado no no de rua mais perto da ancora, recovery ultimo recurso no maximo 3 e cena sempre fecha pela janela; grao de chuva rapido do carro-grain mantido sem refill/reupload por quadro, UV deslocado;  pedido do Victor 2026-12-26: trajetos a pe/dirigindo/voando, mais localidades, mais tempo; 15 cenas: 8 paradas 10s warmup + 30s medida, andar e 5 trajetos dirigidos 8s + 55s, voo LS-SF 8s + 75s, total 12-15min; limitador destravado SO nas janelas medidas, bench:limiter no log, swap segue no vblank de 60Hz; recovery reemite a tarefa ou reposiciona parado no no; rota pelo item Benchmark do menu com confirmacao ou benchmark.txt na abertura, consumido p/ benchmark.done.txt, uma vez so; novo jogo descartavel, save/menu de pausa/sa.ini bloqueados, linhas bench: e bench:summary no log, fecha sozinho no fim; abort segurar Select+Start ~1s; sem ativar benchmark, gameplay com conforto ligavel e padroes preservados) | "
+    VitaLog("summary: build 100 render-thread-pipeline sem intro (unica otimizacao de desenho: pipeline de 1 quadro na fila grafica que ja existia -- o swap nao faz mais Finish sincrono drenando o quadro inteiro antes de apresentar; espera so a fence do quadro anterior, enfileira swap+fence e a thread principal segue p/ logica/submissao do proximo quadro enquanto a grafica executa o atual; contadores perf12 fenceWait/fenceWaits/pipelinedFrames provam tempo removido da principal, custo de fila/sync e latencia de 1 quadro; ganho honesto +2 a +4 FPS Las Venturas e +2 a +3 Vinewood sobre 99/96, risco latencia de 1 quadro e instabilidade de sincronizacao, rollback 99 sem-toggle-menu guardada; histograma de batching responde no normal sem benchmark longo: coleta amostrada barata 1/128 so do histograma, sem instrumentacao pesada, perf11 draws colapsaveis/buckets/criterio 250 em 60; sem item novo no menu, sem toggle, agrupamento draw-last desligado internamente; medidor/logs/benchmark normal-longo/carroceria mantidos; sobre a build 99 CORRIGIDA sem-toggle-menu sem intro (Victor reclamou que AGRUPAR DRAW-LAST nao cabe no menu Debug: item removido, agrupamento desligado internamente ignorando sa.ini, nao provou ganho no log da 98; sobre a 99 correcao-medicao: objetivo: recuperar comparabilidade contra a 96 media 35,4, sem prometer ganho de gameplay; log da 98 caiu nas 15 cenas media 31,3, amostrar 1/16 nao removeu o custo; instrumentacao pesada desligada de verdade no MODO DEBUG NORMAL: decomposicao draw-last/fade, pipe de veiculo e histograma so no LONGO amostrado 1/16, perf9/perf11 dizem instrPesada=off-normal; caminho barato da lista alpha cronometra buckets todo quadro como na 96, sem array de entradas nem classificacao por entidade; agrupamento draw-last atras de toggle AGRUPAR DRAW-LAST no Debug, desligado por padrao, A/B na mesma sessao, groupMoved prova ativacao; histograma opaco corrigido: a 98 saiu zerada porque a classificacao exigia RwObject da entidade igual ao atomic do modelo, mas a entidade usa clone, entao opaqueSafe era sempre 0; agora classifica pela geometria do atomic da propria entidade com cache por modelo/geometria e conta scanned/rejected no perf11, criterio batching collapsible>=250 em buckets<=60 segue sem resposta ate rodar o LONGO; medidor/logs/benchmark normal-longo/carroceria e medicoes leves cenario/coordenadas/falhas/overload no log padrao mantidos; rollback 98, 97 e 96 guardadas; sobre a build 98 pack-melhorias sem intro (agrupamento draw-last por estado dentro de faixa de 8m entre slots da lista alpha, aditivos fora, ordem contra veiculo/ped/fade preservada nos slots; criterio da 97 cumprido: teto 0,764ms LV noite; ganho honesto +0,1 a +0,2 FPS LV/Vinewood sobre a 96, prova = stateCh caindo ~9/quadro e drawLast caindo >=0,3ms; instrumentacao pesada amostrada 1/16 p/ comparacao contra a 96 ser valida, sem o custo que derrubou a media da 97; histograma de draws opacos estaticos por textura/estado/setor 128m so medicao amostrada, criterio batching collapsible>=250 em buckets<=60; medidor/logs/benchmark normal-longo/carroceria mantidos; rollback 97 e 96 guardadas; sobre a build 97 CORRIGIDA debug-longo-benchmark-estendido sem intro (mesmo numero 97 a pedido do Victor: DEBUG LONGO e benchmark estendido com cenarios mais longos e mais cenas -- 15 padrao + 8 extras interior-hangar/aeroporto-LS/porto-LS/deserto-dia/chuva-forte/perseguicao-nivel3/LV-chuva-noite/SF-a-pe, 60-90s medidos, IA nativa e save descartavel protegido como o benchmark atual -- e NAO log mais frequente; log no ritmo normal nos dois modos, com medicoes de cenario/coordenadas/falhas de renderizacao/overload/decomposicao ja no log padrao; LOGS ligado/desligado separado; watchdog 45min no longo; rollback 97 anterior de janelas e 96 guardadas; sobre a 97 medicao-log original: MEDICAO apenas sobre a 96, sem mudar desenho, ordem, visual, gameplay nem benchmark: log mede o que o rapaz do Reddit sugeriu -- mapeamento de cenario com regiao do mapa e coordenadas do CJ por janela (perf8), registro de falhas de renderizacao shader/link/alphaNull/vehNullMat (perf10) e sinais de overload CPU/GPU com tempos medidos e espera da fila/sono da thread grafica como proxy de GPU, sem percentual inventado; decomposicao draw-last/distance-fade em perf9: entidades, trocas de textura/estado, vizinhos de mesmo estado, economia simulada agrupando vizinhos em faixa de 8m com teto estimado, distribuicao de alpha, aditivos/sem-zwrite/cull-none; pipe de veiculo em perf10: atomics, meshes por atomic, env1/env2/spec e tempos setup/env1/env2/spec/base; modo de log no Debug alterna DESLIGADO/NORMAL/PESADO, normal e o padrao p/ benchmark comparavel, pesado registra janelas 4x mais frequentes com perf11 extra e pode custar desempenho/encher o cartao; ganho esperado nenhum em FPS, rollback 96 benchmark-debug e 88 rqdirectarena guardadas; sobre a build 96 benchmark-restaurado sem intro (item Benchmark de volta em Opcoes > Debug: a 95 saiu da pasta build/vita com GTASA_VITA_BENCHMARK=OFF e o item sumiu do menu, foto do Victor 2027-01-01; a 96 compila em build/vita-bench com benchmark ligado, 15 cenas mesma rota, mantendo medidor/logs/reset/marcador da 95 e a otimizacao da carroceria, sem mudar gameplay nem visual fora disso; rollback 95 stats-vehsplit guardada e 88 rqdirectarena ultima com ganho provado; sobre a build 95 stats-overlay+vehsplit sem intro (otimizacao: carroceria opaca de veiculo alpha 255 sem fade fora do passe transparente -- meshes opacos do atomic alpha desenham na fase opaca, so vidro/meshes com alfa ficam na lista ordenada na ordem atual, contadores vehSplitAtomic/vehSplitOpaqueMesh/vehSplitAlphaMesh no bench:perf e perf4, bucket veiculo/vidro e transp total para provar; fusao de paineis da 94 DESLIGADA, economizou so 8,7 desenhos/quadro e custou 5,2ms/quadro em Las Venturas, base volta a 88 ultima com ganho provado; estimativa Las Venturas +0,3 a +0,9 FPS sobre 18,2 da 88 e cidade +0,3 a +0,8 sobre 24,5, sem promessa; medidor de estatisticas ligavel em Opcoes > Debug, desligado por padrao, sem mudar gameplay/menu fora do Debug/benchmark: FPS, frametime atual/medio/pior recente, desenho total/transparente, logica, streaming, espera, draws/quadro, heap usado/livre, CDRAM/user livres, CPU da thread principal real via runClocks, thread grafica estimada pelo sono da fila, GPU sem API publica de percentual (rotulado indisponivel, espera da fila como proxy), clocks e bateria reais; texto em cache atualizado 2x/s, sem alocacao por quadro; rollback 94 paneltristrip guardada e 88 rqdirectarena ultima com ganho provado; sobre a 94 paneltristrip sem intro (log da 93 provou onde o chassis cai: geometria triangle strip meshFlags 0x1, 87,2 meshes/quadro rejeitados so por formato em Las Venturas noite e 57,1 no centro de LS, frame 151,3/85,5 todo por ancestral movel que e exclusao correta de porta/roda/capo, fusao zerada como esperado na medicao; mudanca unica sobre a 93: fusao aceita tristrip indexado e expande a tira para lista de triangulos ao montar o grupo fundido, alternando orientacao e descartando triangulos degenerados e restarts, sem relaxar nenhum criterio de peca -- frame movel, bits laterais, callback, envmap2, alpha e transparente seguem como estao, menu e benchmark intocados; contadores panel* mantidos para provar se panelSaved sai do zero, teto de 87 meshes/quadro em LV antes dos cortes de alpha/envmap2 por mesh, ganho nao prometido antes do log; rollback 93 panelreasons guardada e 88 rqdirectarena ultima com ganho provado; sobre a 93 panelreasons sem intro (MEDICAO apenas, sem mudar desenho, ordem, visual, menu nem benchmark: log da 92 fechou benchmark 15/15 mas a fusao nao ativou pela terceira vez, panelSaved e panelRefs zerados, Las Venturas noite 17,8 FPS contra 18,2 da 88 e 17,6 da 91 com 1447 draws contra 1391 da 88, ou seja ruido de rota/trafego e nenhum ganho da fusao; o aceite do callback alpha da 92 derrubou panelRejCb de 286,2 para 83,4 meshes/quadro em LV noite, mas quem barra agora e panelRejFrame 155,6 e panelRejGeom 90,2, seguidos de bits laterais 39,7; mudanca unica sobre a 92: dividir esses dois bloqueios em submotivos com a mesma elegibilidade e ordem de atribuicao -- frame em ancestral movel, _vlo/_dam, hierarchyId fora da whitelist e sem nome chassis; geometria em flag nativa, morph targets, mesh sem indice/triangulo, limites de tamanho e outros arrays faltando -- com contadores panelRejFrameMovable/VloDam/IdOut/NoChassis e panelRejGeomNative/Morph/MeshIdx/Size/Other no bench:perf e perf4 somando nos pais panelRejFrame/panelRejGeom, mais linhas panel-sample dos primeiros 8 veiculos com rejeicao de frame/geometria trazendo nome e id do frame, nearestId, flags da geometria/mesh, meshes, vertices e morph targets; ganho esperado nenhum em FPS, e so medicao para provar onde o chassis cai antes de relaxar qualquer criterio, porque relaxar frame sem prova pode fundir porta, roda ou capo junto; rollback 92 panelalpha guardada e 88 rqdirectarena ultima com ganho provado; sobre a 92 panelalpha sem intro (fusao de paineis opacos aceita atomic com callback alpha: log da 91 fechou benchmark 15/15 mas panelVeh/panelMesh/panelElig/panelGroups/panelSaved zerados de novo e panelRefs=0, bloqueio dominante panelRejCb 286,2 meshes/quadro em Las Venturas noite contra 35,8 bits-laterais e 15,3 frame, ou seja o chassis cai no RenderVehicleHiDetailAlphaCB porque tem vidro/alpha no mesmo atomic e o criterio so aceitava o callback comum, rejeitando o corpo inteiro antes de envmap2; mudanca unica sobre a 91: varredura aceita tambem o callback alpha, funde so os meshes opacos dele com os mesmos criterios restantes, grupos desenhados na fase opaca a partir desse callback depois do culling e antes de entrar na lista alpha ordenada, vidro/transparente segue na lista ordenada na ordem atual e os meshes opacos fundidos sao pulados no desenho do atomic; atomic elegivel culled pelo callback mantem os paineis culled sem fallback ressuscitar; contadores panel* e panelRej* mantidos para provar se panelSaved sai do zero e nomear o proximo bloqueio, em especial envmap2 que segue excluido; ganho esperado honesto pela simulacao da 89: Las Venturas +0,3 a +1,0 FPS sobre 18,2 da 88 e cidade +0,2 a +0,7, sem promessa antes do log; rollback 91 panelchassis guardada e 88 rqdirectarena ultima com ganho provado; sobre a 91 panelchassis sem intro (correcao da fusao que nunca ativou na 90: log da 90 fechou benchmark 15/15 mas panelVeh/panelMesh/panelElig/panelGroups/panelSaved zerados em todas as cenas e perf4 panel zerado, ou seja diferencas de FPS 90 vs 88/89 foram ruido de rota/trafego e nenhum ganho veio da fusao; causa provada no codigo: o atomic do chassis fica num frame filho sem hierarchyId proprio, so componentes danificaveis sao colapsados no frame dummy no PreprocessHierarchy, entao a whitelist de frameId da 90 rejeitava o corpo inteiro do carro, e para-choques/escape que ela admitia carregam bits FRONT/REAR que o criterio de bits rejeitava em seguida, restando no maximo as asas; mudanca unica: elegibilidade de frame passa a olhar o frame ancestral mais proximo com hierarchyId (chassis/para-choque/asa/escape, sem ancestral movel roda/porta/capo/porta-malas/vidro, sem _vlo/_dam), resto dos criterios da 90 intacto, transparente na ordem atual, sem pop-in nem corte visual; contadores novos de motivo de rejeicao no bench:perf e perf4: panelScan/panelRefs e panelRejType/Alpha/Dist/Refs/Invalid/Saving/Build por veiculo e panelRejCb/Damaged/Frame/BitsSide/BitsOther/Geom/Envmap2/Prelit/MeshAlpha/MeshBad em meshes, para o proximo log nomear o que ainda bloquear, em especial envmap2 da pintura que segue excluido nesta build; ganho esperado honesto: fusao deve ativar pela primeira vez nos meshes nao-envmap2 do chassis, economia real e panelSaved medido, sem promessa de FPS antes do log; rollback 90 panelfusion guardada e 88 rqdirectarena ultima com ganho provado; sobre a 90 panelfusion sem intro (fusao real dos paineis opacos de veiculo intacto aprovada apos a medicao da 89: meshes opacos estaticos fundidos uma vez por clump em array GPU por grupo material+formato, vertices no espaco da raiz do clump, desenhados no primeiro atomic elegivel do CustomPipeRenderCB e os meshes elegiveis pulados; transparente/vidro na ordem atual, sem pop-in; elegivel mais conservador que a simulacao: so carro, alpha do clump 255, distancia hi-detail, callback hi-detail nunca lista alpha, sem alpha/upgrade/porta/topo/flat/lado/danificado, frame chassis/para-choque/asa/escape sem ancestral movel, sem _vlo/_dam, trilist indexado, material opaco, sem envmap2, prelit opaco; chave do grupo e o estado inteiro do desenho, cache validado por assinatura a cada SetupRender e reconstruido se divergir; se nenhum atomic elegivel chegar ao callback, desenha no ResetAfterRender e conta panelFallback, painel nao some; contadores panelVeh/panelMesh/panelElig/panelGroups/panelSaved agora reais no bench:perf, panelFallback/panelCacheBuild no perf4; ganho nao prometido antes do log, rollback 89; sobre a 89 panelgroupsim sem intro (MEDICAO apenas: simulava a fusao, panelSaved LV noite 80,6 desenhos/quadro, cidade 33-47, Grove 20,1; sobre a 88 rqdirectarena sem intro (payload de vertice de CPU copiado uma vez so: antes a thread principal copiava para a fila de renderizacao e a thread grafica copiava de novo da fila para a arena dela (~350KB/quadro em media no log da 87, mais nas cenas densas); agora a principal copia direto numa arena dela de 4 slots que so reusa depois de 4 fins de quadro sincronizados pelo Finish do swap, a fila carrega so o ponteiro num comando modo 6 na mesma posicao e a thread grafica liga o ponteiro sem recopiar; indice de CPU segue na fila como antes (o vitaGL ja copia indice no draw, nunca houve copia dupla dele); contador rqdirectarena direct/fallbacks/bytesKB no log, queueKB do bench:perf deve cair pelo payload de vertice e o cpuvertex setsLastFrame deve despencar (so o modo imediato fica na arena grafica); ordem de desenho, gama da 85, vehmatcache da 86 e rqcpumerge da 87 intactos, sem corte visual nem pop-in; sobre a 87 rqcpumerge sem intro (submissao por mesh: o caminho de array de CPU enfileirava ate 5 comandos por mesh -- select-NULL de vertice, payload de vertice, select-NULL de indice, payload de indice, descricao -- para os ~100 desenhos de CPU/quadro dentro dos ~4,4 comandos de fila por desenho de LV noite no log da 86; agora vai num comando so modo 5 na mesma posicao da fila, payloads byte a byte, thread grafica executando os mesmos unbinds, copia arena e ponteiros de atributo na mesma ordem, contador rqcpumerge cmdsSaved no log e queueCmds do bench:perf deve cair com queueKB igual; gama da 85 e vehmatcache da 86 intactos, sem corte visual nem pop-in; sobre a 86 vehmatcache: F3 passe transparente:  cache de classificacao dos materiais de veiculo -- placa e editaveis (cor/luzes/remap/janela) classificados uma vez por clump validado por checksum de atomos/geometrias/materiais, depois so aplica as mutacoes na mesma ordem com as mesmas guardas, sem varrer todos os materiais nem strcasecmp carplate/carpback por veiculo/quadro; contador vehmatcache no log e vehMatHit/vehMatSkipped no perf4; ordem de transparencia e desenho intactos, sem corte visual nem pop-in; preparo fora da thread principal auditado e nao feito nesta build: a fila de render e single-producer da principal e o passe muta estado global/material/iluminacao; inclui a 85 gamma-ramp ainda nao medida, teste separa foto/slider do gama e benchmark; sobre a 85 gamma-ramp: brilho/cor dos carros: a rampa de gama do PC nunca chegava a tela no Vita -- o swap desktop aplica via blit e vitaGL/ES2 nao tem glBlitFramebuffer, jogo desenha direto no display; tons medios e reflexo envmap ficavam escuros e o slider de brilho so mexia no ambiente do timecycle. Agora o shader de cena aproxima a rampa com mix para sqrt(c), fator derivado da tabela da rampa seguindo o slider, ~0,26 no brilho padrao, 0 se identidade, sem passe extra nem readback; ColourFilter segue desligado sem cache/postfx.on e filtro PS2 segue removido; sobre a 84 hydra-touch bench-exit: Hydra: toque inferior direito alterna turbina hover/voo, L3 recolhe/baixa trem de pouso, log pads: hydra nozzle; benchmark fecha direto pelo processo apos o summary, sem teardown; sobre a 83 autosave-limbo-fix: limbo ao continuar autosave 2026-12-28: PlayerSafeToSave recusa transicao de interior/cutscene/fade/no ar/area divergente/coordenada de interior no mapa principal; recuperacao save-recovery no load alinha area do ped ou devolve o player a Grove Street se a posicao e o vazio, linha save-load com pos/pedArea/currArea em todo load, candidato pre-missao espera 15s apos load; sobre a 82 sem-filtro-ps2: filtro PS2 removido a pedido do Victor 2026-12-28, ele testou e achou ruim: opcao FILTRO PS2 fora de Display Graficos nos menus PC e PS2, quads baratos fora do PostEffects, VitaPs2Filter salvo no sa.ini ignorado, ColourFilter so no caminho original com cache/postfx.on; pasta mods e toque no menu mantidos; icones de botoes GInput confirmados por ele aparecendo nos controles; sobre autosave-veiculo-fix: autosave/candidato so a pe, recuperacao save-recovery recria player ped se save sem ped; sobre crash-area-guard: guarda GET_CHAR_AREA_VISIBLE handle invalido area=0 contador script-guard; sobre icones-botoes e pack mods/touch da 81: pasta mods overlay so leitura data/text com log mods:; toque no menu selecionar-depois-confirmar e arrastar rola listas PC e PS2; submissao: vertex+index+descricao num comando so no caminho GPU, contador rqmerge, mesma ordem/estado; benchmark cenas-v2: ls-downtown destino-longo 1400,-1434, a-pe-parado 3s, freeway destino elevado 2650,-400,30, reguas inalteradas; sobre pack-conforto2: contador FPS em Opcoes Debug desligado por padrao, MP3 na radio personalizada via libmpg123, screenshot pelo pause em screenshots/, mira assistida Padrao/Desligado/Suave/Forte, opacidade HUD/radar, pagina Desempenho com trafego leve 0,6 ligavel, reiniciar missao candidato v2 pre-missao com refresh frequente perto de marcador, pre-missao fora da lista de Load so [AUTOSAVE] amarelo, barreiras de cidade liberadas so no benchmark descartavel via ClearScriptRoadBlocks, bench-walk ls-downtown destino no nivel provado 1470,-1434,14 e sem reemissao tripla no inicio; sobre autosave-destaque-fix: autosave/snapshot separados no fim da lista com rotulo e cor e protegidos de sobrescrever/apagar, CONTINUAR no save valido mais novo sem snapshot, reiniciar missao usa candidato pre-missao fora de script/interior em vez de snapshot mid-missao que caia em limbo, pausa ao suspender arma m_field33 igual perda de foco, alpha opaco nao entra no caminho de materiais transparentes com contador alphaOpaqueBypass; sobre menu-debug/radio-fix2/conforto-fix-radio-mapa: benchmark em Opcoes Debug, triangulo volta, radio OGG/WAV loop e troca livre, mapa touch arrastar/pinca/waypoint, icone de bateria ao lado da porcentagem; sobre conforto-desempenho, leva de conforto: touch L2/R2 configuravel incl frontal superior, sensibilidade/deadzone, bateria/relogio no pause, CONTINUAR, tremida/motion blur, backup de save, pausa ao suspender na volta, autosave slot 100, REINICIAR MISSAO snapshot slot 101, tocar no mapa, radio personalizada OGG/WAV na pasta User Tracks, MP3 nao entra; desempenho: cache do comando de alpha test por desenho, alphatestcache no log, sem mudanca visual; sobre a trajetos-ia aprovada 15/15 no log_5_o8me; benchmark forte trajetos-ia (sobre a 81 LSVita audio-service-thread, benchmark menu-fix, benchmark forte e carro-grain; trajetos pela IA nativa do jogo: a pe FollowNodeRoute pelos nos de pedestre, dirigindo DriveToPoint/AutoPilot pelos nos de veiculo com cruise por cena, voo MISSION_PLANE_FLYTOCOORS; carro nasce parado no no de rua mais perto da ancora, recovery ultimo recurso no maximo 3 e cena sempre fecha pela janela; grao de chuva rapido do carro-grain mantido sem refill/reupload por quadro, UV deslocado;  pedido do Victor 2026-12-26: trajetos a pe/dirigindo/voando, mais localidades, mais tempo; 15 cenas: 8 paradas 10s warmup + 30s medida, andar e 5 trajetos dirigidos 8s + 55s, voo LS-SF 8s + 75s, total 12-15min; limitador destravado SO nas janelas medidas, bench:limiter no log, swap segue no vblank de 60Hz; recovery reemite a tarefa ou reposiciona parado no no; rota pelo item Benchmark do menu com confirmacao ou benchmark.txt na abertura, consumido p/ benchmark.done.txt, uma vez so; novo jogo descartavel, save/menu de pausa/sa.ini bloqueados, linhas bench: e bench:summary no log, fecha sozinho no fim; abort segurar Select+Start ~1s; sem ativar benchmark, gameplay com conforto ligavel e padroes preservados) | "
             "clock arm=%dMHz bus=%dMHz gpu=%dMHz gpuXbar=%dMHz | "
             "perf nos beats em ms/quadro: logic=CGame::Process sem streaming, stream=CStreaming::Update, "
             "draw=render do Idle sem a espera da fila, wait=espera fila+limitador (rq/limit separados)",
@@ -696,6 +696,8 @@ namespace {
    stage line is on storage before the stage runs. Non-critical
    lines never wait. Pre-main / fallback: synchronous as before. */
 volatile int gVitaLogsEnabled = 1;
+volatile int gVitaDebugMode = 0; /* 0 normal 1 longo; log on/off e gVitaLogsEnabled, separado */
+volatile int gVitaGroupDrawLast = 0; /* build 99: agrupamento draw-last, desligado por padrao */
 void VitaLogCore(bool critical, const char *format, va_list args)
 {
     if (!gVitaLogsEnabled)
@@ -763,14 +765,65 @@ extern "C" void VitaLogCritical(const char *format, ...)
 
 extern "C" void VitaLogSetEnabled(int enabled)
 {
-    if ((enabled ? 1 : 0) == gVitaLogsEnabled)
+    enabled = enabled ? 1 : 0;
+    if (enabled == gVitaLogsEnabled)
         return;
-    /* announce the change while logs are still on, then flip */
-    if (!enabled && gVitaLogsEnabled)
-        VitaLog("comfort: logs desligados pelo menu Debug (benchmark nao gera log assim)");
-    gVitaLogsEnabled = enabled ? 1 : 0;
-    if (enabled)
-        VitaLog("comfort: logs ligados pelo menu Debug");
+    if (gVitaLogsEnabled)
+        VitaLog("comfort: logs desligados pelo menu Debug");
+    gVitaLogsEnabled = enabled;
+    if (gVitaLogsEnabled)
+        VitaLog("comfort: logs ligados pelo menu Debug (debug %s)",
+                gVitaDebugMode ? "longo" : "normal");
+}
+/* build 97 corrigida: modo de debug selecionavel, separado do
+   log ligavel/desligavel. 0=normal (benchmark padrao de 15 cenas)
+   1=longo (benchmark estendido, 15+8 cenas mais longas; NAO e log
+   mais frequente -- o ritmo do log e o mesmo nos dois modos, com
+   as medicoes de cenario/coordenadas/falhas/overload ja no log
+   padrao) */
+extern "C" void VitaDebugSetMode(int mode)
+{
+    mode = mode ? 1 : 0;
+    if (mode == gVitaDebugMode)
+        return;
+    gVitaDebugMode = mode;
+    VitaLog("comfort: modo de debug agora %s%s", mode ? "longo" : "normal",
+            mode ? " (benchmark estendido 15+8 cenas, demora mais; "
+                   "log no ritmo normal)" : " (benchmark padrao de 15 cenas)");
+}
+extern "C" int VitaDebugMode(void) { return gVitaDebugMode; }
+extern "C" int VitaLogHeavy(void) { return gVitaDebugMode == 1; }
+extern "C" int VitaGroupDrawLastEnabled(void) { return gVitaGroupDrawLast; }
+extern "C" void VitaGroupDrawLastSet(int enabled)
+{
+    enabled = enabled ? 1 : 0;
+    if (enabled == gVitaGroupDrawLast)
+        return;
+    gVitaGroupDrawLast = enabled;
+    VitaLog("comfort: agrupamento draw-last agora %s (toggle Debug, A/B na mesma sessao)",
+            enabled ? "ligado" : "desligado");
+}
+
+/* build 97: posicao do CJ p/ mapeamento de cenario no log */
+namespace {
+volatile float gPlayerX, gPlayerY, gPlayerZ;
+volatile int gPlayerArea, gPlayerPosValid;
+const char *RegionName(float x, float y, int area)
+{
+    if (area != 0)
+        return "interior";
+    if (x > 700.0f && y > 600.0f) return "LasVenturas";
+    if (x < -1700.0f && y > -700.0f && y < 1500.0f) return "SanFierro";
+    if (x > 300.0f && y < -900.0f) return "LosSantos";
+    if (y > 900.0f) return "deserto";
+    if (x < -700.0f) return "campo-oeste";
+    return "campo";
+}
+}  // namespace
+extern "C" void VitaTraceSetPlayerPos(float x, float y, float z, int area)
+{
+    gPlayerX = x; gPlayerY = y; gPlayerZ = z; gPlayerArea = area;
+    gPlayerPosValid = 1;
 }
 
 /* ---- crash/stutter instrumentation (2026-12-20) ----
@@ -1002,6 +1055,40 @@ void VitaTraceAdd(int counter, int delta)
     if (counter >= 0 && counter < VT_COUNTER_COUNT)
         __sync_fetch_and_add(&traceCounters[counter], delta);
 }
+extern "C" int VitaInstrSampled(void)
+{
+    /* build 99: instrumentacao pesada (decomposicao DL/DF, pipe de
+       veiculo, histograma opaco) DESLIGADA de verdade no modo
+       normal -- amostrar 1/16 na 98 nao restaurou a comparabilidade
+       (media 31,3 vs 35,4 da 96). So roda no MODO DEBUG LONGO,
+       amostrado 1/16. No normal ficam contadores baratos e as
+       medicoes leves perf8 (cenario/coordenadas/falhas/overload). */
+    if (!gVitaDebugMode)
+        return 0;
+    /* VT_FRAME sobe no swap, entao o valor e estavel durante o
+       quadro inteiro (opaco, transparente e pipe veem o mesmo) */
+    static int lastFrame = -1;
+    static int sampled = 0;
+    int frame = __atomic_load_n(&traceCounters[VT_FRAME], __ATOMIC_RELAXED);
+    if (frame != lastFrame)
+    {
+        lastFrame = frame;
+        sampled = (frame & 15) == 0;
+    }
+    return sampled;
+}
+
+extern "C" int VitaHistSampled(void)
+{
+    /* build 100: o histograma do batching responde no modo normal
+       sem exigir o benchmark longo: 1 quadro em 128, so ele, sem
+       decomposicao DL/DF nem pipe de veiculo. Custo medio
+       desprezivel; no longo segue o 1/16 da instrumentacao. */
+    if (gVitaDebugMode)
+        return VitaInstrSampled();
+    int frame = __atomic_load_n(&traceCounters[VT_FRAME], __ATOMIC_RELAXED);
+    return (frame & 127) == 0;
+}
 
 extern "C" void VitaTraceSet(int counter, int value)
 {
@@ -1048,7 +1135,7 @@ extern "C" void VitaHeartbeat(const char *where)
 {
     unsigned long long now = sceKernelGetProcessTimeWide();
     unsigned long long last = __atomic_load_n(&traceLastBeatUs, __ATOMIC_RELAXED);
-    if (last && now - last < 2000000ull)
+    if (last && now - last < 2000000ull) /* ritmo do log igual nos dois modos de debug */
         return;
     if (!__atomic_compare_exchange_n(&traceLastBeatUs, &last, now, false,
                                      __ATOMIC_RELAXED, __ATOMIC_RELAXED))
@@ -1099,6 +1186,19 @@ extern "C" void VitaHeartbeat(const char *where)
     double perf69Ms[VP_SECTION_COUNT];
     for (int i = 0; i < VP_SECTION_COUNT; i++)
         perf69Ms[i] = (perfNow[i] - perfPrevUs[i]) * msPer;
+    /* build 98: secoes amostradas 1/16 sao escaladas de volta p/
+       ms/quadro (aprox. pelo fator fixo; contadores usam o numero
+       exato de quadros amostrados no perf9/perf10/perf11) */
+    {
+        /* build 99: buckets alpha e vidro sao cronometrados todo
+           quadro no caminho barato (como na 96), sem escala; so o
+           pipe de veiculo segue amostrado 1/16 no modo longo */
+        static const int sampledSections[] = {
+            VP_VEH_PIPE_SETUP, VP_VEH_PIPE_ENV1, VP_VEH_PIPE_ENV2,
+            VP_VEH_PIPE_SPEC, VP_VEH_PIPE_BASE};
+        for (size_t i = 0; i < sizeof(sampledSections) / sizeof(sampledSections[0]); i++)
+            perf69Ms[sampledSections[i]] *= 16.0;
+    }
     double gfxBusyPct = seconds > 0.0
         ? 100.0 * (1.0 - (perfNow[VP_GFXSLEEP] - perfPrevUs[VP_GFXSLEEP]) / (seconds * 1000000.0))
         : 0.0;
@@ -1349,6 +1449,127 @@ extern "C" void VitaHeartbeat(const char *where)
     audio81PrevTicks = a81Ticks; audio81PrevCmds = a81Cmds;
     audio81PrevCoalesced = a81Coal;
     audio81PrevSvcUs = a81SvcUs; audio81PrevSvcN = a81SvcN;
+    /* build 97 medicao: cenario + overload (proxy de GPU = espera
+       da fila/sono da thread grafica, sem percentual inventado),
+       decomposicao DL/DF e pipe de veiculo, falhas de render */
+    {
+        double sampledFrames = nowCounters[VT_INSTR_SAMPLED_FRAMES] -
+                               tracePrevCounters[VT_INSTR_SAMPLED_FRAMES];
+        if (sampledFrames < 1) sampledFrames = 1;
+#define DV97(c) ((nowCounters[c] - tracePrevCounters[c]) / sampledFrames)
+        float px = gPlayerX, py = gPlayerY, pz = gPlayerZ;
+        int parea = gPlayerArea;
+        double fps = seconds > 0.0 ? dFrames / seconds : 0.0;
+        int cpuOver = (perfLogicMs + perfDrawNetMs) > 33.3 ? 1 : 0;
+        int gpuOver = (perfRqMs > 4.0 || gfxBusyPct > 85.0) ? 1 : 0;
+        int memOver = mem.heapFreeKb < 32 * 1024 ? 1 : 0;
+        VitaLog("perf8: cenario regiao=%s pos=%.0f,%.0f,%.0f area=%d valido=%d "
+                "debugMode=%s fps=%.1f frameMs=%.1f logic=%.2f drawNet=%.2f "
+                "transp=%.2f rqWait=%.2f gfxSleep=%.2f gfxBusyProxy=%.0f%% "
+                "overload cpu=%d gpuProxy=%d mem=%d stalls50=+%d heapFree=%uMB",
+                gPlayerPosValid ? RegionName(px, py, parea) : "sem-pos",
+                px, py, pz, parea, (int)gPlayerPosValid, gVitaDebugMode ? "longo" : "normal",
+                fps, fps > 0 ? 1000.0 / fps : 0.0, perfLogicMs,
+                perfDrawNetMs, perf69Ms[VP_TRANSP], perfRqMs, gfxSleepMs,
+                gfxBusyPct, cpuOver, gpuOver, memOver, traceFrameStalls,
+                mem.heapFreeKb / 1024);
+        double dlMs = perf69Ms[VP_ALPHA_DRAWLAST_MODELALPHA];
+        double dfMs = perf69Ms[VP_ALPHA_DISTFADE];
+        double dlEnt = (nowCounters[VT_ALPHA_DRAWLAST_MODELALPHA_N] -
+                        tracePrevCounters[VT_ALPHA_DRAWLAST_MODELALPHA_N]) / perfFrames;
+        double dfEnt = (nowCounters[VT_ALPHA_DISTFADE_N] -
+                        tracePrevCounters[VT_ALPHA_DISTFADE_N]) / perfFrames;
+        VitaLog("perf9: drawLast %.2fms ent=%.1f stateCh=%.1f texCh=%.1f "
+                "sameState=%.1f simSaved=%.1f simEstTeto=%.2fms add=%.1f "
+                "noZ=%.1f cullNone=%.1f alphaBins=%.1f/%.1f/%.1f/%.1f/%.1f | "
+                "distFade %.2fms ent=%.1f stateCh=%.1f texCh=%.1f "
+                "sameState=%.1f simSaved=%.1f simEstTeto=%.2fms add=%.1f "
+                "noZ=%.1f cullNone=%.1f alphaBins=%.1f/%.1f/%.1f/%.1f/%.1f "
+                "groupMoved=%.1f groupBands=%.1f sampledFrames=+%d instrPesada=%s agruparDL=%d porQuadro",
+                dlMs, dlEnt, DV97(VT_DL_STATE_CHANGES), DV97(VT_DL_TEX_CHANGES),
+                DV97(VT_DL_SAME_STATE), DV97(VT_DL_SIM_SAVED),
+                dlEnt > 0 ? dlMs * DV97(VT_DL_SIM_SAVED) / dlEnt : 0.0,
+                DV97(VT_DL_ADDITIVE), DV97(VT_DL_NO_ZWRITE), DV97(VT_DL_CULL_NONE),
+                DV97(VT_DL_ALPHA0), DV97(VT_DL_ALPHA1), DV97(VT_DL_ALPHA2),
+                DV97(VT_DL_ALPHA3), DV97(VT_DL_ALPHA4),
+                dfMs, dfEnt, DV97(VT_DF_STATE_CHANGES), DV97(VT_DF_TEX_CHANGES),
+                DV97(VT_DF_SAME_STATE), DV97(VT_DF_SIM_SAVED),
+                dfEnt > 0 ? dfMs * DV97(VT_DF_SIM_SAVED) / dfEnt : 0.0,
+                DV97(VT_DF_ADDITIVE), DV97(VT_DF_NO_ZWRITE), DV97(VT_DF_CULL_NONE),
+                DV97(VT_DF_ALPHA0), DV97(VT_DF_ALPHA1), DV97(VT_DF_ALPHA2),
+                DV97(VT_DF_ALPHA3), DV97(VT_DF_ALPHA4),
+                (nowCounters[VT_DL_GROUP_MOVED] - tracePrevCounters[VT_DL_GROUP_MOVED]) / perfFrames,
+                (nowCounters[VT_DL_GROUP_BANDS] - tracePrevCounters[VT_DL_GROUP_BANDS]) / perfFrames,
+                (int)(nowCounters[VT_INSTR_SAMPLED_FRAMES] -
+                      tracePrevCounters[VT_INSTR_SAMPLED_FRAMES]),
+                gVitaDebugMode ? "longo-amostrada" : "off-normal",
+                (int)gVitaGroupDrawLast);
+        /* build 98 medicao: histograma opaco estatico (amostrado);
+           criterio do batching: collapsible>=250 em buckets<=60 */
+        {
+            double histFrames = nowCounters[VT_HIST_SAMPLED_FRAMES] -
+                                tracePrevCounters[VT_HIST_SAMPLED_FRAMES];
+            if (histFrames < 1) histFrames = 1;
+#define DVHIST(c) ((nowCounters[c] - tracePrevCounters[c]) / histFrames)
+            VitaLog("perf11: histOpaque scanned=%.1f ent=%.1f rejected=%.1f draws=%.1f buckets=%.1f "
+                    "collapsible=%.1f saved=%.1f criterio250em60=%d hist=%s sampledFrames=+%d porQuadroAmostrado",
+                    DVHIST(VT_HIST_SCANNED), DVHIST(VT_HIST_ENTITIES),
+                    DVHIST(VT_HIST_REJECTED), DVHIST(VT_HIST_DRAWS),
+                    DVHIST(VT_HIST_BUCKETS), DVHIST(VT_HIST_COLLAPSIBLE),
+                    DVHIST(VT_HIST_SAVED),
+                    (DVHIST(VT_HIST_COLLAPSIBLE) >= 250.0 &&
+                     DVHIST(VT_HIST_BUCKETS) <= 60.0) ? 1 : 0,
+                    gVitaDebugMode ? "longo-1/16" : "normal-1/128",
+                    (int)(nowCounters[VT_HIST_SAMPLED_FRAMES] -
+                          tracePrevCounters[VT_HIST_SAMPLED_FRAMES]));
+#undef DVHIST
+        }
+        /* build 98 medicao render thread (derivada, sem mudar
+           desenho): submissao removivel conservadora = submitEst
+           (ArrayState::Draw amostrado 1/16 e escalado); teto =
+           drawNet inteiro. Custo atual de fila/sync = rqWait
+           (flush+finish) -- uma render thread pipelined trocaria
+           parte disso por enfileirar comandos (queueCmds/queueKB)
+           + sync de fim de quadro, com latencia de 1 quadro.
+           Criterio: removivel > 2ms e > 1,5x o custo de fila/sync. */
+        {
+            double queueCmds = dQCmds / perfFrames;
+            double queueKB = dQBytes / 1024.0 / perfFrames;
+            double syncMs = perfRqMs;
+            double removableMs = submitEstMs;
+            double frameMs = fps > 0 ? 1000.0 / fps : 0.0;
+            double fenceWaitMs = (nowCounters[VT_RQ_FENCE_WAIT_US] -
+                                  tracePrevCounters[VT_RQ_FENCE_WAIT_US]) / 1000.0 / perfFrames;
+            VitaLog("perf12: renderThread pipeline1Quadro submitEst=%.2fms drawNetTeto=%.2fms "
+                    "opaque=%.2f transp=%.2f queueCmds=%.0f queueKB=%.0f "
+                    "flushWait=%.2f finishWait=%.2f fenceWait=%.2f fenceWaits=%.2f "
+                    "pipelinedFrames=%.2f syncRqWait=%.2f "
+                    "gfxSleep=%.2f latencia1Quadro=%.1fms porQuadro",
+                    removableMs, perfDrawNetMs, perf69Ms[VP_OPAQUE],
+                    perf69Ms[VP_TRANSP], queueCmds, queueKB,
+                    rqFlushWaitMs, rqFinishWaitMs, fenceWaitMs,
+                    (nowCounters[VT_RQ_FENCE_WAITS] -
+                     tracePrevCounters[VT_RQ_FENCE_WAITS]) / perfFrames,
+                    (nowCounters[VT_RQ_PIPELINED_FRAMES] -
+                     tracePrevCounters[VT_RQ_PIPELINED_FRAMES]) / perfFrames,
+                    syncMs, gfxSleepMs, frameMs);
+        }
+        double vehAtom = DV97(VT_VEH_PIPE_ATOMIC);
+        VitaLog("perf10: vehPipe atomics=%.1f meshes=%.1f meshesPorAtomic=%.1f "
+                "env1=%.1f env2=%.1f spec=%.1f setup=%.2fms env1Ms=%.2f "
+                "env2Ms=%.2f specMs=%.2f baseMs=%.2f | renderFail "
+                "shader=+%d link=+%d alphaNull=+%d vehNullMat=+%d",
+                vehAtom, DV97(VT_VEH_PIPE_MESH),
+                vehAtom > 0 ? DV97(VT_VEH_PIPE_MESH) / vehAtom : 0.0,
+                DV97(VT_VEH_PIPE_ENV1), DV97(VT_VEH_PIPE_ENV2), DV97(VT_VEH_PIPE_SPEC),
+                perf69Ms[VP_VEH_PIPE_SETUP], perf69Ms[VP_VEH_PIPE_ENV1],
+                perf69Ms[VP_VEH_PIPE_ENV2], perf69Ms[VP_VEH_PIPE_SPEC],
+                perf69Ms[VP_VEH_PIPE_BASE],
+                nowCounters[VT_RENDER_FAIL_SHADER] - tracePrevCounters[VT_RENDER_FAIL_SHADER],
+                nowCounters[VT_RENDER_FAIL_LINK] - tracePrevCounters[VT_RENDER_FAIL_LINK],
+                nowCounters[VT_RENDER_FAIL_ALPHA_NULL] - tracePrevCounters[VT_RENDER_FAIL_ALPHA_NULL],
+                nowCounters[VT_RENDER_FAIL_VEH_NULL_MAT] - tracePrevCounters[VT_RENDER_FAIL_VEH_NULL_MAT]);
+    }
     for (int i = 0; i < VT_COUNTER_COUNT; i++)
         tracePrevCounters[i] = nowCounters[i];
     tracePrevBeatUs = now;

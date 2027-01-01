@@ -182,7 +182,13 @@ RwBool _rwOpenGLRasterShowRaster(void *raster, void *dev, RwInt32 in)
         emu_SwapAltRenderTarget();
     }
 
+#if defined(PLATFORM_VITA)
+    /* build 100 pipeline: wait only the previous frame's fence,
+       not a full Finish drain of the current frame */
+    renderQueue->WaitPreviousFrame();
+#else
     renderQueue->Finish();
+#endif
 
     if (skipFrame == 0)
     {
@@ -201,6 +207,11 @@ RwBool _rwOpenGLRasterShowRaster(void *raster, void *dev, RwInt32 in)
     {
         skipFrame--;
     }
+#if defined(PLATFORM_VITA)
+    /* build 100: fence after the swap (also on skipFrame, whose
+       commands still need bounding); next swap waits this one */
+    renderQueue->QueueFrameFence();
+#endif
 
 #if defined(PLATFORM_VITA) && !defined(GTASA_VITA_SCEGXM)
     /* rqdirectarena (build 88): this frame's commands are drained

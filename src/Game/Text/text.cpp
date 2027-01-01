@@ -801,7 +801,10 @@ char *CText::Get(const char *Ident)
             {"FEV_AM2", "SUAVE"}, {"FEV_AM3", "FORTE"},
             {"FEV_HOP", "OPACIDADE HUD"}, {"FEV_ROP", "OPACIDADE RADAR"},
             {"FEV_TRF", "TRAFEGO LEVE"}, {"FEV_SHT", "TIRAR FOTO"},
-            {"FEV_LOG", "LOGS"}, {"FEV_RSE", "RESETAR ESTATISTICAS"},
+            {"FEV_LOG", "LOGS"}, {"FEV_DB2", "MODO DEBUG"},
+            {"FEV_GRP", "AGRUPAR DRAW-LAST"},
+            {"FEV_LG1", "NORMAL"}, {"FEV_LG2", "LONGO"},
+            {"FEV_RSE", "RESETAR ESTATISTICAS"},
             {"FEV_MRK", "MARCAR MOMENTO NO LOG"},
 #if defined(GTASA_VITA_BENCHMARK)
             {"FEB_BEN", "BENCHMARK"},

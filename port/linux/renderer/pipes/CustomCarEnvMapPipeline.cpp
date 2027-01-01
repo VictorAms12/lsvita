@@ -242,6 +242,11 @@ bool VitaPanelFusionAtomic(RpAtomic *atomic, uint64_t *skipMask);
 static void DrawCarMaterial(RpMaterial *pMaterial, RpAtomic *atomic, RwUInt32 flags,
                             void (*draw)(void *), void *drawCtx)
 {
+#if defined(PLATFORM_VITA)
+    const bool vitaSampled = VitaInstrSampled() != 0;
+    unsigned long long vitaT0 = vitaSampled ? VitaPerfNowUs() : 0;
+    unsigned long long vitaTMark = vitaT0;
+#endif
     float fLightingMult = CCustomCarEnvMapPipeline::GetEnvMapLightingMult() * 1.85f;
     const RwUInt32 geometryFlags = RpGeometryGetFlags(RpAtomicGetGeometry(atomic));
     const bool bNoExtraPasses = (CVisibilityPlugins::GetAtomicId(atomic) &
@@ -268,6 +273,9 @@ static void DrawCarMaterial(RpMaterial *pMaterial, RpAtomic *atomic, RwUInt32 fl
 
     if (bSpecMap && lighting)
     {
+#if defined(PLATFORM_VITA)
+        if (vitaSampled) VitaTraceAdd(VT_VEH_PIPE_SPEC, 1);
+#endif
         CustomSpecMapPipeMaterialData *pSpecMatData = SPECMAPPIPEDATAPTR(pMaterial);
 
         fSpecular = fLightingMult * pSpecMatData->fSpecularity * 2.0f;
@@ -285,8 +293,18 @@ static void DrawCarMaterial(RpMaterial *pMaterial, RpAtomic *atomic, RwUInt32 fl
         fPower = 0.0f;
     }
 
+#if defined(PLATFORM_VITA)
+    if (vitaSampled) {
+        unsigned long long now = VitaPerfNowUs();
+        VitaPerfAddUs(VP_VEH_PIPE_SPEC, (unsigned int)(now - vitaTMark));
+        vitaTMark = now;
+    }
+#endif
     if (bEnvMap1)
     {
+#if defined(PLATFORM_VITA)
+        if (vitaSampled) VitaTraceAdd(VT_VEH_PIPE_ENV1, 1);
+#endif
         RwV2d transScale;
 
         transScale.x = 0.0f;
@@ -305,8 +323,18 @@ static void DrawCarMaterial(RpMaterial *pMaterial, RpAtomic *atomic, RwUInt32 fl
         PortPipeSetEnvMap(pEnvMatData->pEnvTexture, FALSE, u, v, w, (RwUInt8)shininess / 255.0f, 0.0f, 0.0f);
     }
 
+#if defined(PLATFORM_VITA)
+    if (vitaSampled) {
+        unsigned long long now = VitaPerfNowUs();
+        VitaPerfAddUs(VP_VEH_PIPE_ENV1, (unsigned int)(now - vitaTMark));
+        vitaTMark = now;
+    }
+#endif
     if (bEnvMap2)
     {
+#if defined(PLATFORM_VITA)
+        if (vitaSampled) VitaTraceAdd(VT_VEH_PIPE_ENV2, 1);
+#endif
         RwV2d transScale;
 
         transScale.x = 0.0f;
@@ -353,7 +381,20 @@ static void DrawCarMaterial(RpMaterial *pMaterial, RpAtomic *atomic, RwUInt32 fl
         pMaterial->color = color;
     }
 
+#if defined(PLATFORM_VITA)
+    if (vitaSampled) {
+        unsigned long long now = VitaPerfNowUs();
+        VitaPerfAddUs(VP_VEH_PIPE_ENV2, (unsigned int)(now - vitaTMark));
+        VitaPerfAddUs(VP_VEH_PIPE_SETUP, (unsigned int)(now - vitaT0));
+        vitaTMark = now;
+    }
+#endif
     draw(drawCtx);
+#if defined(PLATFORM_VITA)
+    if (vitaSampled)
+        VitaPerfAddUs(VP_VEH_PIPE_BASE,
+                      (unsigned int)(VitaPerfNowUs() - vitaTMark));
+#endif
 
     pMaterial->color = savedColor;
 
@@ -1255,6 +1296,7 @@ void CCustomCarEnvMapPipeline::CustomPipeRenderCB(RwResEntry *repEntry, void *ob
 {
     RpAtomic *atomic = (RpAtomic *)object;
 #if defined(PLATFORM_VITA)
+    if (VitaInstrSampled()) VitaTraceAdd(VT_VEH_PIPE_ATOMIC, 1);
     uint64_t panelSkipMask = 0;
     bool panelAtomic = VitaPanelFusionAtomic(atomic, &panelSkipMask);
 #endif
@@ -1266,6 +1308,12 @@ void CCustomCarEnvMapPipeline::CustomPipeRenderCB(RwResEntry *repEntry, void *ob
             continue;
 #endif
         RpMaterial *pMaterial = PortPipeGetMeshMaterial(repEntry, mesh);
+#if defined(PLATFORM_VITA)
+        if (!pMaterial)
+            VitaTraceAdd(VT_RENDER_FAIL_VEH_NULL_MAT, 1);
+        else if (VitaInstrSampled())
+            VitaTraceAdd(VT_VEH_PIPE_MESH, 1);
+#endif
 #if defined(PLATFORM_VITA)
         /* build 95 vehsplit: opaque body out of the alpha pass */
         if (VitaVehMeshFilter != 0 && pMaterial)

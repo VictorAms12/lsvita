@@ -1226,7 +1226,12 @@ void CVisibilityPlugins::RenderEntity(void *pObj, float dist)
     CEntity *pEntity = (CEntity *)pObj;
 
     if (!pEntity->GetRwObject())
+    {
+#if defined(PLATFORM_VITA)
+        VitaTraceAdd(VT_RENDER_FAIL_ALPHA_NULL, 1);
+#endif
         return;
+    }
 
     pModelInfo = CModelInfo::GetModelInfo(pEntity->GetModelIndex());
     if (pModelInfo->GetDontWriteZBuffer())
@@ -1324,15 +1329,24 @@ void CVisibilityPlugins::RenderOrderedList(CLinkList<AlphaObjectInfo> &list, int
 void CVisibilityPlugins::RenderFadingEntities()
 {
 #if defined(PLATFORM_VITA)
-    /* section 75: same list, same order, same RenderFn calls as
-       RenderOrderedList; only classification + timing added.
-       Priority: vehicle, ped, then bDrawLast/model-alpha (model
-       alpha != opaque, even when bDistanceFade is also set, since
-       SetupMapEntityVisibility sets the fade flag for alpha models),
-       then pure distance fade (opaque model near its LOD limit),
-       then other (non-entity insertions). Boat atomics stay in
-       perf5 fading but are not in this list. */
-    {
+    /* build 98 pack-melhorias:
+       1) agrupamento draw-last REAL: entidades do bucket 2
+          (bDrawLast/model-alpha, nao aditivas) trocam de slot entre
+          si dentro de faixas de 8m de distancia, ordenadas por
+          estado (assinatura + textura do 1o material, cache por
+          modelo). Slots de veiculo/ped/fade/outros nao se movem,
+          entao a ordem contra eles e preservada; dentro da faixa a
+          ordem de distancia muda no maximo 8m e quase todo o bucket
+          e praticamente opaco (medicao da 97: teto 0,764ms em LV).
+       2) instrumentacao pesada amostrada 1/16: decomposicao DL/DF
+          e tempos por entidade so no quadro amostrado; nos outros,
+          so contagem de bucket (1 soma local por entidade). */
+    /* build 99: agrupamento desligado (padrao) e instrumentacao
+       pesada off (modo normal) = caminho barato, sem array de
+       entradas nem classificacao/cache por entidade: so bucket por
+       tipo/flag, cronometro por entidade e contadores, como na 96.
+       Agrupamento ligado ou modo longo usam o caminho completo. */
+    if (!VitaGroupDrawLastEnabled() && !VitaInstrSampled()) {
         int counts[5] = {0, 0, 0, 0, 0};
         static const int sections[5] = {VP_ALPHA_VEHICLE, VP_ALPHA_PED,
             VP_ALPHA_DRAWLAST_MODELALPHA, VP_ALPHA_DISTFADE, VP_ALPHA_OTHER};
@@ -1343,30 +1357,247 @@ void CVisibilityPlugins::RenderFadingEntities()
             int bucket = 4;
             if (pLink->item.RenderFn == RenderEntity) {
                 CEntity *pEntity = (CEntity *)pLink->item.pObj;
-                CBaseModelInfo *pModelInfo =
-                    CModelInfo::GetModelInfo(pEntity->GetModelIndex());
                 if (pEntity->GetIsTypeVehicle())
                     bucket = 0;
                 else if (pEntity->GetIsTypePed())
                     bucket = 1;
-                else if (pEntity->m_nFlags.bDrawLast ||
-                         (pModelInfo && pModelInfo->GetAlpha() != MI_ALPHA_OPAQUE))
+                else if (pEntity->m_nFlags.bDrawLast)
                     bucket = 2;
                 else if (pEntity->m_nFlags.bDistanceFade)
                     bucket = 3;
+                else {
+                    CBaseModelInfo *pMI =
+                        CModelInfo::GetModelInfo(pEntity->GetModelIndex());
+                    if (pMI && pMI->GetAlpha() != MI_ALPHA_OPAQUE)
+                        bucket = 2;
+                }
             }
             counts[bucket]++;
-            if (bucket == 0) {
+            if (bucket == 0)
                 s_vitaInAlphaVehicle = 1;
-                if (pLink->item.RenderFn == RenderEntity &&
-                    ((CEntity *)pLink->item.pObj)->m_nFlags.bDistanceFade)
-                    VitaTraceAdd(VT_VEH_FADE_N, 1);
-            }
             unsigned long long startUs = VitaPerfNowUs();
             pLink->item.RenderFn(pLink->item.pObj, pLink->item.dist);
-            s_vitaInAlphaVehicle = 0;
             VitaPerfAddUs(sections[bucket],
                           (unsigned int)(VitaPerfNowUs() - startUs));
+            s_vitaInAlphaVehicle = 0;
+        }
+        int total = 0;
+        for (int i = 0; i < 5; i++) {
+            total += counts[i];
+            if (counts[i])
+                VitaTraceAdd(counters[i], counts[i]);
+        }
+        if (total)
+            VitaTraceAdd(VT_TRANSP_FADING_N, total);
+        RenderBoatAlphaAtomics();
+        return;
+    }
+    {
+        struct Entry {
+            AlphaObjectInfo item;
+            int bucket;
+            unsigned int sig;
+            const void *tex;
+            bool groupable;
+        };
+        static Entry entries[2048];
+        int n = 0;
+        bool overflow = false;
+        for (CLink<AlphaObjectInfo> *pLink = m_alphaEntityList.GetLast()->GetPrevious();
+             pLink != m_alphaEntityList.GetFirst(); pLink = pLink->GetPrevious()) {
+            if (n >= 2048) { overflow = true; break; }
+            Entry &e = entries[n++];
+            e.item = pLink->item;
+            e.bucket = 4; e.sig = 0; e.tex = 0; e.groupable = false;
+            if (e.item.RenderFn == RenderEntity) {
+                CEntity *pEntity = (CEntity *)e.item.pObj;
+                if (pEntity->GetIsTypeVehicle())
+                    e.bucket = 0;
+                else if (pEntity->GetIsTypePed())
+                    e.bucket = 1;
+                else {
+                    CBaseModelInfo *pMI =
+                        CModelInfo::GetModelInfo(pEntity->GetModelIndex());
+                    if (pEntity->m_nFlags.bDrawLast ||
+                        (pMI && pMI->GetAlpha() != MI_ALPHA_OPAQUE))
+                        e.bucket = 2;
+                    else if (pEntity->m_nFlags.bDistanceFade)
+                        e.bucket = 3;
+                    if (e.bucket == 2 && pMI && !pMI->GetDrawAdditive()) {
+                        /* cache de estado por modelo, validado pelo
+                           RwObject (textura do 1o material nao muda) */
+                        struct DlCache { void *rwObj; const void *tex;
+                                         unsigned int sig; };
+                        static DlCache cache[20000];
+                        int32 idx = pEntity->GetModelIndex();
+                        void *rwObj = pEntity->GetRwObject();
+                        if (idx >= 0 && idx < 20000 && rwObj) {
+                            DlCache &c = cache[idx];
+                            if (c.rwObj != rwObj) {
+                                c.rwObj = rwObj; c.tex = 0;
+                                if (RwObjectGetType((RwObject *)rwObj) == rpATOMIC) {
+                                    RpGeometry *geom = RpAtomicGetGeometry(
+                                        (RpAtomic *)rwObj);
+                                    if (geom && RpGeometryGetNumMaterials(geom) > 0) {
+                                        RpMaterial *mat =
+                                            RpGeometryGetMaterial(geom, 0);
+                                        if (mat) c.tex = mat->texture;
+                                    }
+                                }
+                                c.sig = (pMI->GetDontWriteZBuffer() ? 2u : 0u) |
+                                    ((unsigned int)(pMI->GetAlpha() >> 6) << 3);
+                            }
+                            e.tex = c.tex;
+                            e.sig = c.sig |
+                                (pEntity->m_nFlags.bBackfaceCulled ? 4u : 0u);
+                            e.groupable = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (overflow) {
+            /* lista maior que o esperado: ordem original, sem agrupar */
+            RenderOrderedList(m_alphaEntityList, VT_TRANSP_FADING_N);
+            RenderBoatAlphaAtomics();
+            return;
+        }
+        /* agrupar: faixas de 8m sobre a sequencia de slots elegiveis
+           (build 99: so com o toggle AGRUPAR DRAW-LAST ligado) */
+        if (VitaGroupDrawLastEnabled()) {
+            int moved = 0, bands = 0;
+            int i = 0;
+            while (i < n) {
+                if (!entries[i].groupable) { i++; continue; }
+                /* coletar slots elegiveis da faixa */
+                static int slots[2048];
+                int m = 0;
+                float bandDist = entries[i].item.dist;
+                int j = i;
+                while (j < n) {
+                    if (entries[j].groupable) {
+                        float dd = entries[j].item.dist - bandDist;
+                        if (dd < 0) dd = -dd;
+                        if (dd > 8.0f) break;
+                        slots[m++] = j;
+                    }
+                    j++;
+                }
+                if (m >= 2) {
+                    bands++;
+                    static Entry before[2048];
+                    for (int k = 0; k < m; k++) before[k] = entries[slots[k]];
+                    /* insertion sort estavel por (sig, tex) */
+                    for (int a = 1; a < m; a++) {
+                        Entry cur = before[a];
+                        int b = a - 1;
+                        while (b >= 0 &&
+                               (before[b].sig > cur.sig ||
+                                (before[b].sig == cur.sig &&
+                                 (uintptr_t)before[b].tex > (uintptr_t)cur.tex))) {
+                            before[b + 1] = before[b];
+                            b--;
+                        }
+                        before[b + 1] = cur;
+                    }
+                    for (int k = 0; k < m; k++) {
+                        if (entries[slots[k]].item.pObj != before[k].item.pObj)
+                            moved++;
+                        entries[slots[k]] = before[k];
+                    }
+                }
+                i = j > i ? j : i + 1;
+            }
+            if (moved) VitaTraceAdd(VT_DL_GROUP_MOVED, moved);
+            if (bands) VitaTraceAdd(VT_DL_GROUP_BANDS, bands);
+        }
+        const bool sampled = VitaInstrSampled() != 0;
+        if (sampled)
+            VitaTraceAdd(VT_INSTR_SAMPLED_FRAMES, 1);
+        int counts[5] = {0, 0, 0, 0, 0};
+        unsigned int prevSig[5] = {0, 0, 0, 0, 0};
+        const void *prevTex[5] = {0, 0, 0, 0, 0};
+        float prevDist[5] = {0, 0, 0, 0, 0};
+        bool prevValid[5] = {false, false, false, false, false};
+        static const int sections[5] = {VP_ALPHA_VEHICLE, VP_ALPHA_PED,
+            VP_ALPHA_DRAWLAST_MODELALPHA, VP_ALPHA_DISTFADE, VP_ALPHA_OTHER};
+        static const int counters[5] = {VT_ALPHA_VEHICLE_N, VT_ALPHA_PED_N,
+            VT_ALPHA_DRAWLAST_MODELALPHA_N, VT_ALPHA_DISTFADE_N, VT_ALPHA_OTHER_N};
+        for (int idx = 0; idx < n; idx++) {
+            Entry &e = entries[idx];
+            int bucket = e.bucket;
+            counts[bucket]++;
+            if (sampled && (bucket == 2 || bucket == 3) &&
+                e.item.RenderFn == RenderEntity) {
+                CEntity *pEnt = (CEntity *)e.item.pObj;
+                CBaseModelInfo *pMI =
+                    CModelInfo::GetModelInfo(pEnt->GetModelIndex());
+                if (pMI) {
+                    const void *tex = e.tex;
+                    unsigned int sig = e.sig;
+                    int alpha;
+                    if (bucket == 3) {
+                        if (pEnt->GetRwObject() &&
+                            RwObjectGetType(pEnt->GetRwObject()) == rpATOMIC) {
+                            RpGeometry *geom = RpAtomicGetGeometry(
+                                (RpAtomic *)pEnt->GetRwObject());
+                            if (geom && RpGeometryGetNumMaterials(geom) > 0) {
+                                RpMaterial *mat = RpGeometryGetMaterial(geom, 0);
+                                if (mat) tex = mat->texture;
+                            }
+                        }
+                        alpha = CalculateFadingAtomicAlpha(pMI, pEnt, e.item.dist);
+                        sig = (pMI->GetDrawAdditive() ? 1u : 0u) |
+                              (pMI->GetDontWriteZBuffer() ? 2u : 0u) |
+                              (pEnt->m_nFlags.bBackfaceCulled ? 4u : 0u) |
+                              ((unsigned int)(alpha >> 6) << 3);
+                    } else {
+                        alpha = pMI->GetAlpha();
+                        if (pMI->GetDrawAdditive()) sig |= 1u;
+                    }
+                    int base = bucket == 2 ? VT_DL_STATE_CHANGES
+                                           : VT_DF_STATE_CHANGES;
+                    if (prevValid[bucket]) {
+                        if (sig != prevSig[bucket] || tex != prevTex[bucket])
+                            VitaTraceAdd(base, 1);
+                        if (tex != prevTex[bucket])
+                            VitaTraceAdd(base + 1, 1);
+                        if (sig == prevSig[bucket] && tex == prevTex[bucket]) {
+                            VitaTraceAdd(base + 2, 1);
+                            float dd = e.item.dist - prevDist[bucket];
+                            if (dd < 0) dd = -dd;
+                            if (dd <= 8.0f)
+                                VitaTraceAdd(base + 3, 1);
+                        }
+                    }
+                    if (pMI->GetDrawAdditive()) VitaTraceAdd(base + 4, 1);
+                    if (pMI->GetDontWriteZBuffer()) VitaTraceAdd(base + 5, 1);
+                    if (!pEnt->m_nFlags.bBackfaceCulled)
+                        VitaTraceAdd(base + 6, 1);
+                    int bin = alpha < 64 ? 0 : alpha < 128 ? 1
+                              : alpha < 192 ? 2 : alpha < 250 ? 3 : 4;
+                    VitaTraceAdd(base + 7 + bin, 1);
+                    prevSig[bucket] = sig;
+                    prevTex[bucket] = tex;
+                    prevDist[bucket] = e.item.dist;
+                    prevValid[bucket] = true;
+                }
+            }
+            if (bucket == 0) {
+                s_vitaInAlphaVehicle = 1;
+                if (sampled && e.item.RenderFn == RenderEntity &&
+                    ((CEntity *)e.item.pObj)->m_nFlags.bDistanceFade)
+                    VitaTraceAdd(VT_VEH_FADE_N, 1);
+            }
+            if (sampled) {
+                unsigned long long startUs = VitaPerfNowUs();
+                e.item.RenderFn(e.item.pObj, e.item.dist);
+                VitaPerfAddUs(sections[bucket],
+                              (unsigned int)(VitaPerfNowUs() - startUs));
+            } else {
+                e.item.RenderFn(e.item.pObj, e.item.dist);
+            }
+            s_vitaInAlphaVehicle = 0;
         }
         int total = 0;
         for (int i = 0; i < 5; i++) {

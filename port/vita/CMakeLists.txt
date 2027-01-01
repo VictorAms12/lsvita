@@ -322,7 +322,7 @@ target_link_libraries(gtasa_vita.elf PRIVATE gtasa_port_flags gtasa_glad
 # The sceGxm variant is a separate bubble side by side (Víctor,
 # 2026-12-26): GTASAGXM1 / "LSVita sceGxm", same APP_VER, and the same
 # ux0:data/gtasa-pc data/saves (only the bubble changes).
-set(LSVITA_BUILD_NUMBER "96" CACHE STRING "LSVita build number, shown as APP_VER 00.NN")
+set(LSVITA_BUILD_NUMBER "100" CACHE STRING "LSVita build number, shown as APP_VER 00.NN (01.00 from build 100)")
 if(GTASA_VITA_SCEGXM)
   set(LSVITA_TITLE_ID GTASAGXM1)
   set(LSVITA_NAME "LSVita sceGxm")
@@ -333,6 +333,13 @@ endif()
 if(VITASDK)
   include(${VITASDK}/share/vita.cmake)
   vita_create_self(gtasa_vita.self gtasa_vita.elf)
+  if(LSVITA_BUILD_NUMBER GREATER_EQUAL 100)
+    math(EXPR LSVITA_VER_MAJOR "${LSVITA_BUILD_NUMBER} / 100")
+    math(EXPR LSVITA_VER_MINOR "${LSVITA_BUILD_NUMBER} % 100")
+    set(LSVITA_APP_VER "0${LSVITA_VER_MAJOR}.0${LSVITA_VER_MINOR}")
+  else()
+    set(LSVITA_APP_VER "00.${LSVITA_BUILD_NUMBER}")
+  endif()
   vita_create_vpk(gtasa_vita.vpk ${LSVITA_TITLE_ID} gtasa_vita.self
-    VERSION "00.${LSVITA_BUILD_NUMBER}" NAME "${LSVITA_NAME}")
+    VERSION "${LSVITA_APP_VER}" NAME "${LSVITA_NAME}")
 endif()

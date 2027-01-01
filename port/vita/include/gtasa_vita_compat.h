@@ -247,9 +247,57 @@ enum VitaTraceCounter
     VT_VEH_SPLIT_ATOMIC,
     VT_VEH_SPLIT_OPAQUE_MESH,
     VT_VEH_SPLIT_ALPHA_MESH,
+    /* build 97 medicao: draw-last (DL) e distance-fade (DF)
+       decompostos na lista alpha ordenada. Estado = assinatura
+       aditivo/sem-zwrite/cull/modelAlpha/textura do 1o material;
+       simSaved = vizinhos consecutivos de mesmo estado numa faixa
+       de distancia curta (setups que agrupar economizaria);
+       alpha bins 0-63/64-127/128-191/192-249/250+. */
+    VT_DL_STATE_CHANGES, VT_DL_TEX_CHANGES, VT_DL_SAME_STATE,
+    VT_DL_SIM_SAVED, VT_DL_ADDITIVE, VT_DL_NO_ZWRITE, VT_DL_CULL_NONE,
+    VT_DL_ALPHA0, VT_DL_ALPHA1, VT_DL_ALPHA2, VT_DL_ALPHA3, VT_DL_ALPHA4,
+    VT_DF_STATE_CHANGES, VT_DF_TEX_CHANGES, VT_DF_SAME_STATE,
+    VT_DF_SIM_SAVED, VT_DF_ADDITIVE, VT_DF_NO_ZWRITE, VT_DF_CULL_NONE,
+    VT_DF_ALPHA0, VT_DF_ALPHA1, VT_DF_ALPHA2, VT_DF_ALPHA3, VT_DF_ALPHA4,
+    /* build 97: falhas de renderizacao registradas */
+    VT_RENDER_FAIL_SHADER, VT_RENDER_FAIL_LINK,
+    VT_RENDER_FAIL_ALPHA_NULL, VT_RENDER_FAIL_VEH_NULL_MAT,
+    /* build 97: pipe de veiculo por mesh/passe */
+    VT_VEH_PIPE_ATOMIC, VT_VEH_PIPE_MESH, VT_VEH_PIPE_ENV1,
+    VT_VEH_PIPE_ENV2, VT_VEH_PIPE_SPEC,
+    /* build 98: agrupamento draw-last real (entidades movidas de
+       slot dentro da faixa de 8m, faixas com 2+ elegiveis) e
+       instrumentacao amostrada 1/16 (quadros amostrados) */
+    VT_DL_GROUP_MOVED, VT_DL_GROUP_BANDS, VT_INSTR_SAMPLED_FRAMES,
+    /* build 98 medicao: histograma de draws opacos estaticos por
+       textura/estado/setor de 128m, so em quadro amostrado.
+       collapsible = draws em buckets com 2+ draws; saved =
+       collapsible - buckets com 2+ (draws que o batching tiraria) */
+    VT_HIST_ENTITIES, VT_HIST_DRAWS, VT_HIST_BUCKETS,
+    VT_HIST_COLLAPSIBLE, VT_HIST_SAVED,
+    /* build 99: histograma corrigido conta varredura/rejeicao p/
+       nunca mais sair zerado sem dizer onde caiu */
+    VT_HIST_SCANNED, VT_HIST_REJECTED,
+    /* build 100: histograma amostrado barato no normal (1/128) e
+       fence do pipeline de 1 quadro (esperas/tempo/quadros) */
+    VT_HIST_SAMPLED_FRAMES,
+    VT_RQ_FENCE_WAITS, VT_RQ_FENCE_WAIT_US, VT_RQ_PIPELINED_FRAMES,
     VT_COUNTER_COUNT
 };
 void VitaTraceAdd(int counter, int delta);
+/* build 98: instrumentacao pesada (decomposicao DL/DF, tempos por
+   entidade da lista alpha, pipe de veiculo, histograma opaco) so
+   roda 1 em 16 quadros; o custo dela derrubou a media da 97 em
+   4,5 FPS e invalidava a comparacao. Contadores/tempos amostrados
+   sao escalados no log pelo numero de quadros amostrados. */
+int VitaInstrSampled(void);
+/* build 100: histograma opaco sozinho, 1/128 no normal (barato,
+   sem a instrumentacao pesada da 97/98), 1/16 no longo */
+int VitaHistSampled(void);
+/* build 99: agrupamento draw-last atras de toggle no Debug,
+   desligado por padrao ate provar ganho em A/B na mesma sessao */
+int VitaGroupDrawLastEnabled(void);
+void VitaGroupDrawLastSet(int enabled);
 /* build 95 vehsplit mesh filter for the car pipeline:
    0 = draw all, 1 = opaque meshes only, 2 = alpha meshes only */
 extern int VitaVehMeshFilter;
@@ -349,6 +397,10 @@ enum VitaPerfSection
     VP_SM_HWSERVICE,    /* AEAudioHardware.Service() */
     VP_SM_LOCKWAIT,     /* time blocked in pthread_mutex_lock in dsound_openal.cpp, any thread */
     VP_VEH_GLASS,       /* RenderAlphaAtomics inside alpha-list vehicle render */
+    /* build 97: DrawCarMaterial dividido (setup total inclui
+       env1/env2/spec; base = draw do mesh) */
+    VP_VEH_PIPE_SETUP, VP_VEH_PIPE_ENV1, VP_VEH_PIPE_ENV2,
+    VP_VEH_PIPE_SPEC, VP_VEH_PIPE_BASE,
     VP_SECTION_COUNT
 };
 unsigned long long VitaPerfNowUs(void);
@@ -430,7 +482,8 @@ enum {
     VITA_COMFORT_BACKUP, VITA_COMFORT_SUSPEND, VITA_COMFORT_AUTOSAVE,
     VITA_COMFORT_FPS, VITA_COMFORT_AIM, VITA_COMFORT_HUD_OPACITY,
     VITA_COMFORT_RADAR_OPACITY, VITA_COMFORT_LIGHT_TRAFFIC,
-    VITA_COMFORT_LOGS
+    VITA_COMFORT_LOGS, VITA_COMFORT_DEBUG_MODE,
+    VITA_COMFORT_GROUP_DL
 };
 /* FPS counter: window_vita.cpp feeds every swap-to-swap interval;
    the draw (Main.cpp Render2dStuff) reads the moving average. No
@@ -445,7 +498,17 @@ int VitaComfortStatsText(char *out, unsigned size);
    every VitaLog line including benchmark output), stats reset and
    a manual marker line for finding a moment in the log */
 void VitaLogSetEnabled(int enabled);
+/* build 97 corrigida: log ligavel/desligavel separado do modo de
+   debug. Debug 0=normal (padrao, benchmark comparavel, ja com as
+   medicoes de cenario/coordenadas/falhas/overload no log padrao)
+   1=longo (janelas 4x mais frequentes e linha extra de detalhe) */
+void VitaDebugSetMode(int mode);
+int VitaDebugMode(void);
+int VitaLogHeavy(void);
+void VitaTraceSetPlayerPos(float x, float y, float z, int area);
 int VitaComfortLogs(void);
+int VitaComfortDebugMode(void);
+int VitaComfortGroupDrawLast(void);
 void VitaComfortStatsReset(void);
 void VitaComfortLogMarker(void);
 /* screenshot from the pause menu: request arms a short countdown so
