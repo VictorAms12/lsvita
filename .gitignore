@@ -1,0 +1,50 @@
+.devenv*
+.direnv
+devenv.local.nix
+
+# original game files, never commit
+*.exe
+*.dll
+*.idb
+*.i64
+deps
+/data/
+/lib/
+
+# game data and user files, never commit
+*.img
+*.txd
+*.dff
+*.col
+*.ipl
+*.ide
+*.gxt
+*.scm
+*.adf
+*.ogg
+*.mp3
+*.wav
+*.mpg
+*.bik
+!assets/models/padbtns.txd
+GTASAsf*.b
+sa.ini
+log.txt
+log.old.txt
+benchmark*.txt
+
+# Sony proprietary modules, never commit
+*.suprx
+*.skprx
+
+# Vita build outputs
+*.vpk
+*.self
+*.elf
+*.velf
+*.o
+*.a
+
+# build outputs
+build/
+__pycache__/
