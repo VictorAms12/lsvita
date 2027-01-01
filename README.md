@@ -20,7 +20,7 @@ performance work driven by on-device measurement.
 | Resolution | 960×544 native |
 | Game data | User-supplied, PC 1.0, in `ux0:data/gtasa-pc/` |
 | Performance target | Stable 30 FPS across most of the map |
-| Current build | 00.95 (work in progress) |
+| Current build | 00.96 (work in progress) |
 
 ## Status
 

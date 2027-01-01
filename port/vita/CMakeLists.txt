@@ -79,7 +79,7 @@ option(GTASA_VITA_CAP20 "Force gameplay frame limit to 20 FPS" OFF)
 # activation and never repeats after a crash/abort. Without arming,
 # gameplay is identical to section 81. Same build number / APP_VER
 # 00.81: this is a variant of 81, not section 82.
-option(GTASA_VITA_BENCHMARK "Automatic benchmark route variant (menu item / benchmark.txt flag file)" OFF)
+option(GTASA_VITA_BENCHMARK "Automatic benchmark route variant (menu item / benchmark.txt flag file)" ON)
 # sceGxm branch (separate build dir, e.g. build/vita-gxm, off by default
 # so the playable vitaGL build is unchanged; Victor, 2026-12-26): the
 # render queue backend is rq/gxm + gxm_shader.cpp (GLSL->Cg->GXP through
@@ -322,7 +322,7 @@ target_link_libraries(gtasa_vita.elf PRIVATE gtasa_port_flags gtasa_glad
 # The sceGxm variant is a separate bubble side by side (Víctor,
 # 2026-12-26): GTASAGXM1 / "LSVita sceGxm", same APP_VER, and the same
 # ux0:data/gtasa-pc data/saves (only the bubble changes).
-set(LSVITA_BUILD_NUMBER "95" CACHE STRING "LSVita build number, shown as APP_VER 00.NN")
+set(LSVITA_BUILD_NUMBER "96" CACHE STRING "LSVita build number, shown as APP_VER 00.NN")
 if(GTASA_VITA_SCEGXM)
   set(LSVITA_TITLE_ID GTASAGXM1)
   set(LSVITA_NAME "LSVita sceGxm")
